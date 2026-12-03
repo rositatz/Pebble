@@ -21,10 +21,10 @@ from firebase_admin import firestore, auth
 from firebase_functions import firestore_fn, https_fn, scheduler_fn
 from firebase_functions.options import set_global_options, MemoryOption
 
-from gemelo_perfil import construir_perfil_gemelo
+from gemelo_perfil import construir_perfil_gemelo, faltantes_obligatorias, respuestas_planas
 import simulador as motor
 from geolocalizacion import distancia_entre_perfiles
-from compatibilidad import compatible_por_genero, compatible_por_edad, compatible_por_hijos, extraer_aprendizaje_chats, extraer_correcciones_gemelo, extraer_matices_personales, instruccion_nivel_compatibilidad
+from compatibilidad import compatible_por_genero, compatible_por_edad, compatible_por_hijos, compatible_por_busco, compatible_por_modelo_relacion, extraer_aprendizaje_chats, extraer_correcciones_gemelo, extraer_matices_personales, instruccion_nivel_compatibilidad
 
 set_global_options(max_instances=10)
 firebase_admin.initialize_app()
@@ -539,6 +539,8 @@ def _auditar_filtros(db, perfiles):
                 ("genero", compatible_por_genero),
                 ("edad", compatible_por_edad),
                 ("hijos", compatible_por_hijos),
+                ("busco", compatible_por_busco),
+                ("modelo_relacion", compatible_por_modelo_relacion),
             ) if not f(p1, p2)
         ]
         if fallan:
@@ -628,6 +630,8 @@ def _leer_o_generar_perfil(db, uid):
         doc_setup = db.collection("usuarios").document(uid).collection("gemelo_setup").document("data").get()
         if not doc_setup.exists or not doc_setup.to_dict().get("completed"):
             return None
+        if faltantes_obligatorias(doc_setup.to_dict()):
+            return None
         perfil = construir_perfil_gemelo(doc_setup.to_dict())
         ref.set(perfil)
         _publicar_edad(db, uid, perfil)
@@ -660,16 +664,20 @@ _PREGUNTAS_VOZ = [
     ("estiloResp3", 'Le escriben "¿Qué me dirías de salir el viernes a cenar?"'),
     ("estiloResp4", 'Le escriben "¿Qué planes tenés para el finde?"'),
     ("estiloResp5", 'Le escriben "¿Cómo estuvo tu semana?"'),
+    ("estiloResp6", 'Le escriben "Creo que me estoy encariñando con vos"'),
+    ("estiloResp7", 'Le escriben "No pienso lo mismo que vos sobre eso"'),
+    ("estiloResp8", 'Le escriben "Contame algo que te haga reír"'),
 ]
 
 
-def _muestras_voz(etapa7):
-    """Respuestas textuales de la etapa 7 ("Hablá como vos"): son lo único
-    que la persona escribió tal cual lo diría, así que van al prompt como
-    ejemplos de su voz."""
+def _muestras_voz(respuestas):
+    """Respuestas textuales de "Hablá como vos" (etapa 8 del cuestionario v4,
+    7 del anterior): son lo único que la persona escribió tal cual lo diría,
+    así que van al prompt como ejemplos de su voz. Recibe las respuestas
+    planas (respuestas_planas)."""
     muestras = []
     for campo, situacion in _PREGUNTAS_VOZ:
-        texto = " ".join(str(etapa7.get(campo) or "").split())[:240]
+        texto = " ".join(str(respuestas.get(campo) or "").split())[:240]
         if texto:
             muestras.append({"situacion": situacion, "texto": texto})
     return muestras
@@ -694,7 +702,7 @@ def _mezclar_ajustes_usuario(db, uid, perfil):
     if saludos:
         perfil["saludos"] = saludos
     setup = db.collection("usuarios").document(uid).collection("gemelo_setup").document("data").get()
-    muestras = _muestras_voz((setup.to_dict() or {}).get("etapa7") or {}) if setup.exists else []
+    muestras = _muestras_voz(respuestas_planas(setup.to_dict() or {})) if setup.exists else []
     if muestras:
         perfil["muestras_voz"] = muestras
 
@@ -755,12 +763,9 @@ def _aplicar_estilo_desde_onboarding(perfil, respuestas_raw):
     pura, sin llamadas a OpenAI) y, en generar_gemelo_ahora, después del
     merge de intereses -- si se llamara antes, ese merge pisaría los
     intereses nuevos que salgan de acá."""
-    e7 = respuestas_raw.get("etapa7") or {}
-    campos = [
-        "estiloIniciar", "estiloInvitar",
-        "estiloResp1", "estiloResp2", "estiloResp3", "estiloResp4", "estiloResp5",
-    ]
-    mensajes = [str(e7.get(c) or "").strip() for c in campos]
+    plano = respuestas_planas(respuestas_raw)
+    campos = [campo for campo, _ in _PREGUNTAS_VOZ]
+    mensajes = [str(plano.get(c) or "").strip() for c in campos]
     mensajes = [m for m in mensajes if m]
     if len(mensajes) < 4:
         # La etapa 7 no es obligatoria -- si dejó casi todo en blanco, no hay
@@ -813,11 +818,17 @@ def generar_perfil_gemelo(event: firestore_fn.Event) -> None:
 
     uid = event.params["uid"]
     respuestas_raw = despues.to_dict()
+    db = firestore.client()
+    perfil_ref = db.collection("usuarios").document(uid).collection("gemelo").document("perfil")
+    # Sin gemelo previo, las preguntas obligatorias del cuestionario v4 tienen
+    # que estar todas. Quien ya tenía gemelo del cuestionario anterior sigue.
+    if faltantes_obligatorias(respuestas_raw) and not perfil_ref.get().exists:
+        print(f"generar_perfil_gemelo: {uid} marcó completed sin las obligatorias, no se genera")
+        return
     perfil = construir_perfil_gemelo(respuestas_raw)
     perfil = _aplicar_estilo_desde_onboarding(perfil, respuestas_raw)
 
-    db = firestore.client()
-    db.collection("usuarios").document(uid).collection("gemelo").document("perfil").set(perfil)
+    perfil_ref.set(perfil)
     _publicar_edad(db, uid, perfil)
 
 
@@ -905,6 +916,18 @@ def generar_gemelo_ahora(request: https_fn.CallableRequest):
         )
 
     perfil_ref = db.collection("usuarios").document(uid).collection("gemelo").document("perfil")
+    perfil_snap = perfil_ref.get()
+
+    # Las obligatorias del cuestionario v4 solo frenan a quien todavía no
+    # tiene gemelo. Quien lo armó con el cuestionario anterior lo sigue
+    # regenerando con lo que tenga (y con lo nuevo que vaya contestando).
+    faltan = faltantes_obligatorias(doc_setup.to_dict())
+    if faltan and not perfil_snap.exists:
+        raise https_fn.HttpsError(
+            https_fn.FunctionsErrorCode.FAILED_PRECONDITION,
+            f"Te faltan {len(faltan)} preguntas obligatorias para generar tu gemelo.",
+            {"faltan": faltan},
+        )
 
     # construir_perfil_gemelo recalcula TODO desde gemelo_setup/data -- para
     # personalidad/valores eso es lo correcto (si cambiaste una respuesta,
@@ -927,7 +950,7 @@ def generar_gemelo_ahora(request: https_fn.CallableRequest):
     # SIEMPRE se preserva. Los slots nuevos (recalculados ahora) reemplazan
     # a los viejos automáticamente: si cambiaste tu serie favorita, la
     # vieja no queda dando vueltas para siempre, la nueva ocupa su lugar.
-    datos_anteriores = perfil_ref.get().to_dict() or {}
+    datos_anteriores = perfil_snap.to_dict() or {}
     intereses_previos = datos_anteriores.get("intereses") or []
     slots_previos = {str(s).strip().casefold() for s in (datos_anteriores.get("intereses_slots") or [])}
     extras = [i for i in intereses_previos if str(i).strip().casefold() not in slots_previos]
@@ -1054,7 +1077,7 @@ def actualizar_preferencias_matching(request: https_fn.CallableRequest):
     # de guardar basura en el perfil que usa el matching.
     GENEROS_VALIDOS = {"Mujer", "Hombre", "No binario", "Otro"}
     ORIENTACIONES_VALIDAS = {
-        "Heterosexual", "Bisexual", "Gay / Lesbiana", "Pansexual", "Asexual",
+        "Heterosexual", "Bisexual", "Gay", "Lesbiana", "Gay / Lesbiana", "Pansexual", "Asexual",
         "Prefiero no decir", "Otro",
     }
     EDAD_MIN_VALIDA, EDAD_MAX_VALIDA = 18, 99
@@ -1868,17 +1891,12 @@ def buscar_parejas_pendientes(event: scheduler_fn.ScheduledEvent) -> None:
     fase 2 (procesar_parejas_pendientes) es la que corre las simulaciones
     de verdad, de a lotes, para no pasarse del timeout de la función.
 
-    Filtro acá es superficial (mismo "busco") a propósito -- es solo para no
-    generar simulaciones inútiles entre gente que busca cosas incompatibles;
-    el filtro real de compatibilidad lo hace la simulación en sí.
-
-    "busco" ya no se pregunta en el onboarding (ver gemelo-setup.html), así
-    que la gran mayoría de los perfiles tienen ese campo vacío -- solo queda
-    seteado si alguien lo editó a mano desde perfil.html. Comparar "" contra
-    cualquier valor real (o dos valores reales distintos) descartaba casi
-    todos los pares por un campo que ni siquiera se le pregunta a nadie hoy.
-    Mismo criterio que compatible_por_genero/edad/hijos: sin dato de alguno
-    de los dos lados, no se puede evaluar esa mitad -- se deja pasar."""
+    "busco" y "modelo de relación" volvieron al cuestionario v4 como
+    obligatorias. Solo descartan los cruces que de verdad no encajan (algo
+    serio contra algo casual, monogamia contra relación abierta o poliamor;
+    ver compatible_por_busco y compatible_por_modelo_relacion). Los gemelos
+    del cuestionario anterior no tienen esos datos y pasan igual, mismo
+    criterio que compatible_por_genero/edad/hijos."""
 
     db = firestore.client()
 
@@ -1927,6 +1945,7 @@ def buscar_parejas_pendientes(event: scheduler_fn.ScheduledEvent) -> None:
     # varios pero ninguno pasa alguno de los filtros.
     descartes = {
         "busco_distinto": 0,
+        "modelo_relacion_incompatible": 0,
         "genero_incompatible": 0,
         "edad_incompatible": 0,
         "hijos_incompatible": 0,
@@ -1938,10 +1957,12 @@ def buscar_parejas_pendientes(event: scheduler_fn.ScheduledEvent) -> None:
         for j in range(i + 1, len(usuarios)):
             uid2, perfil2 = usuarios[j]
 
-            busco1 = (perfil1.get("busco") or "").strip()
-            busco2 = (perfil2.get("busco") or "").strip()
-            if busco1 and busco2 and busco1 != busco2:
+            if not compatible_por_busco(perfil1, perfil2):
                 descartes["busco_distinto"] += 1
+                continue
+
+            if not compatible_por_modelo_relacion(perfil1, perfil2):
+                descartes["modelo_relacion_incompatible"] += 1
                 continue
 
             if not compatible_por_genero(perfil1, perfil2):
@@ -2152,6 +2173,14 @@ def _procesar_parejas_pendientes_logica() -> None:
                 continue
             if not compatible_por_hijos(perfil1_raw, perfil2_raw):
                 doc.reference.update({"estado": "DESCARTADO", "motivo_descarte": "hijos_incompatible"})
+                descartados += 1
+                continue
+            if not compatible_por_busco(perfil1_raw, perfil2_raw):
+                doc.reference.update({"estado": "DESCARTADO", "motivo_descarte": "busco_incompatible"})
+                descartados += 1
+                continue
+            if not compatible_por_modelo_relacion(perfil1_raw, perfil2_raw):
+                doc.reference.update({"estado": "DESCARTADO", "motivo_descarte": "modelo_relacion_incompatible"})
                 descartados += 1
                 continue
 

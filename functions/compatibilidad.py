@@ -411,7 +411,41 @@ def compatible_por_hijos(perfil1, perfil2):
     ok_1_acepta_2 = not (rechaza1 and perfil2.get("tiene_hijos"))
     ok_2_acepta_1 = not (rechaza2 and perfil1.get("tiene_hijos"))
 
+    # Cuestionario v4: "¿Querés tener hijos en el futuro?" también es filtro.
+    # Solo choca un "Sí" contra un "No"; "No estoy seguro/a" y "Ya tengo" pasan.
+    posturas = {(perfil1.get("postura_hijos") or "").strip(), (perfil2.get("postura_hijos") or "").strip()}
+    if posturas == {"Sí", "No"}:
+        return False
+
     return ok_1_acepta_2 and ok_2_acepta_1
+
+
+# "¿Qué buscás ahora?" (obligatoria desde el cuestionario v4). Solo se
+# descarta el par cuando uno busca algo serio y el otro algo casual: "Conocer
+# gente y ver qué pasa" y "Todavía no lo sé" son compatibles con todo.
+_BUSCO_INCOMPATIBLES = {frozenset({"Algo serio", "Algo casual"})}
+
+
+def compatible_por_busco(perfil1, perfil2):
+    b1 = (perfil1.get("busco") or "").strip()
+    b2 = (perfil2.get("busco") or "").strip()
+    if not b1 or not b2:
+        return True
+    return frozenset({b1, b2}) not in _BUSCO_INCOMPATIBLES
+
+
+_NO_MONOGAMOS = {"Relación abierta", "Poliamor"}
+
+
+def compatible_por_modelo_relacion(perfil1, perfil2):
+    """"¿Qué modelo de relación te representa?" (v4, obligatoria): quien
+    busca monogamia no se cruza con quien busca una relación abierta o
+    poliamor. "Todavía no lo sé", "Prefiero no decir" o sin dato no filtran."""
+    m1 = (perfil1.get("modelo_relacion") or "").strip()
+    m2 = (perfil2.get("modelo_relacion") or "").strip()
+    if (m1 == "Monogamia" and m2 in _NO_MONOGAMOS) or (m2 == "Monogamia" and m1 in _NO_MONOGAMOS):
+        return False
+    return True
 
 
 def compatibilidad_psicologica(perfil1, perfil2):
@@ -636,7 +670,44 @@ def compatibilidad_creencias(perfil1, perfil2):
     if sr is not None:
         scores.append(sr)
 
+    # v4: además de cuánto les importa, en qué lugar está cada uno.
+    e1, e2 = _eje_politico(c1.get("politicaEje")), _eje_politico(c2.get("politicaEje"))
+    if e1 is not None and e2 is not None:
+        scores.append(1 - abs(e1 - e2) / 6)
+    sre = _similitud_religion(c1.get("religion"), c2.get("religion"))
+    if sre is not None:
+        scores.append(sre)
+    sp2 = _similitud_ordinal(c1.get("practicante"), c2.get("practicante"), _ESCALA_PRACTICANTE)
+    if sp2 is not None:
+        scores.append(sp2)
+
     return sum(scores) / len(scores) if scores else 0.5
+
+
+_ESCALA_PRACTICANTE = {"Nunca": 0, "En fechas importantes": 1, "Seguido": 2, "Muy practicante": 3}
+_RELIGIONES = {"Católica", "Evangélica", "Judía", "Musulmana", "Ecuménica", "Otra"}
+_SIN_RELIGION = {"Espiritual sin religión", "Agnóstica", "Atea"}
+
+
+def _eje_politico(valor):
+    texto = str(valor or "").strip()
+    return int(texto[0]) if texto[:1].isdigit() else None
+
+
+def _similitud_religion(r1, r2):
+    r1, r2 = (r1 or "").strip(), (r2 or "").strip()
+    conocidas = _RELIGIONES | _SIN_RELIGION
+    if r1 not in conocidas or r2 not in conocidas:
+        return None
+    if r1 == r2:
+        return 1.0
+    if r1 in _RELIGIONES and r2 in _RELIGIONES:
+        return 0.5
+    if r1 in _SIN_RELIGION and r2 in _SIN_RELIGION:
+        return 0.7
+    if "Atea" in (r1, r2):
+        return 0.2
+    return 0.45
 
 def compatibilidad_valores(perfil1, perfil2):
 
@@ -645,21 +716,69 @@ def compatibilidad_valores(perfil1, perfil2):
 
     atributos = set(v1) & set(v2)
     if not atributos:
-        return 0.5
+        base = 0.5
+    else:
+        base = sum(1 - abs(v1[v] - v2[v]) for v in atributos) / len(atributos)
 
-    score = 0
+    # v4: cómo se imaginan la vida en pareja (dinero, convivir, hijos, otro
+    # país, qué es infidelidad...). Entra al mismo eje que los valores.
+    estilo = compatibilidad_estilo_vida(perfil1, perfil2)
+    if estilo is None:
+        return base
+    return 0.75 * base + 0.25 * estilo
 
-    for valor in atributos:
 
-        diferencia = abs(
-            v1[valor] - v2[valor]
-        )
+_ESCALAS_ESTILO_VIDA = {
+    "fuma": {"Nunca": 0, "A veces": 1, "Seguido": 2},
+    "alcohol": {"Nunca": 0, "En ocasiones sociales": 1, "Seguido": 2},
+    "vivirOtroPais": {"No": 0, "Tal vez": 1, "Sí, es un objetivo": 2},
+    "familiaEnPareja": {"Prefiero mantenerla aparte": 0, "Presente pero con límites propios": 1, "Muy presente": 2},
+}
+# Pares de respuestas distintas con su similitud; las iguales valen 1 y las
+# que no figuran, 0.6. "Todavía no lo sé", "No lo pensé" y "Depende" no se
+# comparan.
+_TABLAS_ESTILO_VIDA = {
+    "largoPlazo": {frozenset({"Casarnos", "Convivir sin casarnos"}): 0.6,
+                   frozenset({"Casarnos", "Cada uno en su casa"}): 0.1,
+                   frozenset({"Convivir sin casarnos", "Cada uno en su casa"}): 0.3},
+    "dineroPareja": {frozenset({"Todo compartido", "Cuentas separadas"}): 0.2},
+    "trabajoLejos": {frozenset({"Lo acepto", "Lo rechazo"}): 0.2},
+    # Que uno quiera pagar y el otro que lo inviten encaja; que los dos
+    # esperen que pague el otro, no.
+    "pagoCita": {frozenset({"Pago yo", "Paga la otra persona"}): 1.0,
+                 frozenset({"Dividimos la cuenta", "Paga la otra persona"}): 0.4,
+                 frozenset({"Dividimos la cuenta", "Pago yo"}): 0.6},
+}
+_SIN_POSTURA = {"Todavía no lo sé", "No lo pensé", "Depende de cuánto mejor sea", "Lo vemos en el momento"}
 
-        compatibilidad = 1 - diferencia
 
-        score += compatibilidad
-
-    return score / len(atributos)
+def compatibilidad_estilo_vida(perfil1, perfil2):
+    d1 = perfil1.get("estilo_vida") or {}
+    d2 = perfil2.get("estilo_vida") or {}
+    if not d1 or not d2:
+        return None
+    scores = []
+    for campo, escala in _ESCALAS_ESTILO_VIDA.items():
+        s = _similitud_ordinal(d1.get(campo), d2.get(campo), escala)
+        if s is not None:
+            scores.append(s)
+    for campo, tabla in _TABLAS_ESTILO_VIDA.items():
+        a, b = (d1.get(campo) or "").strip(), (d2.get(campo) or "").strip()
+        if not a or not b or a in _SIN_POSTURA or b in _SIN_POSTURA:
+            continue
+        if campo == "pagoCita" and a == b == "Paga la otra persona":
+            scores.append(0.2)
+        elif a == b:
+            scores.append(1.0)
+        else:
+            scores.append(tabla.get(frozenset({a, b}), 0.6))
+    m1, m2 = d1.get("mentirValido"), d2.get("mentirValido")
+    if isinstance(m1, (int, float)) and isinstance(m2, (int, float)):
+        scores.append(1 - abs(m1 - m2))
+    inf1, inf2 = set(d1.get("infidelidad") or []), set(d2.get("infidelidad") or [])
+    if inf1 and inf2:
+        scores.append(len(inf1 & inf2) / len(inf1 | inf2))
+    return sum(scores) / len(scores) if scores else None
 # Score de charla que no mueve el puntaje final.
 SCORE_CONVERSACIONAL_NORMAL = 0.55
 
@@ -707,7 +826,29 @@ def _penalizacion_creencias(perfil1, perfil2):
         a, b = (c1.get(campo) or "").strip(), (c2.get(campo) or "").strip()
         if {a, b} == {"Muy importante", sin_importancia}:
             return 0.03
+    # v4: si a alguno le importa mucho la política y están en puntas
+    # opuestas del eje, también resta.
+    e1, e2 = _eje_politico(c1.get("politicaEje")), _eje_politico(c2.get("politicaEje"))
+    importa = "Muy importante" in ((c1.get("politicaImportancia") or "").strip(), (c2.get("politicaImportancia") or "").strip())
+    if importa and e1 is not None and e2 is not None and abs(e1 - e2) >= 4:
+        return 0.03
     return 0.0
+
+
+# Lo que alguien dijo que no tolera contra lo que el otro dijo de sí mismo.
+# Solo los cruces que se pueden afirmar con lo que se pregunta.
+def _choca_no_tolera(evaluador, candidato):
+    no_tolera = set(evaluador.get("no_tolera") or [])
+    resta = 0.0
+    if "Los celos o el control excesivo" in no_tolera and "Celoso/a" in (candidato.get("en_relacion") or []):
+        resta += 0.03
+    if "La falta de comunicación" in no_tolera and candidato.get("veloc_resp") == "Desaparezco seguido":
+        resta += 0.02
+    return resta
+
+
+def _penalizacion_no_tolera(perfil1, perfil2):
+    return min(0.05, _choca_no_tolera(perfil1, perfil2) + _choca_no_tolera(perfil2, perfil1))
 
 
 def puntaje_total(S, pref_a_b, pref_b_a, score_conversacional=None):
@@ -776,9 +917,16 @@ def _fit_psicologico_direccion(preferidor, candidato):
     objetivo = preferidor.get("preferencias_pareja_personalidad") or {}
     real = candidato.get("personalidad") or {}
     rasgos = set(objetivo) & set(real)
-    if not rasgos:
-        return 0.5
-    return sum(1 - abs(objetivo[r] - real[r]) for r in rasgos) / len(rasgos)
+    fit = 0.5 if not rasgos else sum(1 - abs(objetivo[r] - real[r]) for r in rasgos) / len(rasgos)
+
+    # "Me atraen las personas muy parecidas a mí" (1 a 5): con 4-5 suma
+    # parecerse en personalidad, con 1-2 suma ser distintos, con 3 nada. Solo
+    # toca este eje; valores, intereses y creencias siguen premiando parecerse.
+    pref = preferidor.get("prefiere_parecidos")
+    if isinstance(pref, (int, float)) and pref != 3:
+        parecido = compatibilidad_psicologica(preferidor, candidato)
+        fit += (pref - 3) / 2 * (parecido - 0.5) * 0.5
+    return max(0.0, min(1.0, fit))
 
 
 def _atrae_diferencia_real(preferidor, candidato, umbral_diferencia=0.4, umbral_satisfaccion=0.3):
@@ -896,7 +1044,7 @@ def calcular_compatibilidad(perfil1, perfil2, analisis=None):
     # --------------------------------
 
     total = puntaje_total(S, pref_a_b, pref_b_a, score_conversacional)
-    total = max(0.0, total - _penalizacion_creencias(perfil1, perfil2))
+    total = max(0.0, total - _penalizacion_creencias(perfil1, perfil2) - _penalizacion_no_tolera(perfil1, perfil2))
     if intereses_en_comun(perfil1, perfil2) == 0:
         total = min(total, TOPE_SIN_INTERESES_EN_COMUN)
 

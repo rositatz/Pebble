@@ -2260,6 +2260,55 @@
         </div>
       </div>
 
+      <!-- Cuestionario v4: aviso para quien ya tiene gemelo -->
+      <div class="fu" id="cuestionarioBanner" style="display: none">
+        <div
+          style="
+            background: #0a0a0a;
+            border: 1px solid rgba(255, 117, 31, 0.35);
+            border-radius: var(--r-lg);
+            padding: 20px 24px;
+            color: #eeedec;
+          "
+        >
+          <div
+            id="cuestionarioTitulo"
+            style="
+              font-family: var(--font-display);
+              font-size: 1.02rem;
+              font-weight: 800;
+              margin-bottom: 6px;
+            "
+          ></div>
+          <div
+            id="cuestionarioTexto"
+            style="
+              font-size: 0.85rem;
+              color: rgba(238, 237, 236, 0.65);
+              line-height: 1.5;
+              margin-bottom: 14px;
+            "
+          ></div>
+          <a
+            id="cuestionarioBoton"
+            href="gemelo-setup.html"
+            style="
+              display: inline-flex;
+              align-items: center;
+              gap: 8px;
+              padding: 10px 22px;
+              background: var(--orange);
+              color: #fff;
+              border-radius: 100px;
+              font-family: var(--font-body);
+              font-size: 0.85rem;
+              font-weight: 600;
+              text-decoration: none;
+            "
+          ></a>
+        </div>
+      </div>
+
       <!-- ③ Información básica -->
       <div class="card fu">
         <div class="info-section">
@@ -2410,7 +2459,9 @@
                   <option value="" selected disabled>Elegí una opción</option>
                   <option>Heterosexual</option>
                   <option>Bisexual</option>
-                  <option>Gay / Lesbiana</option>
+                  <option>Gay</option>
+                  <option>Lesbiana</option>
+                  <option hidden>Gay / Lesbiana</option>
                   <option>Pansexual</option>
                   <option>Asexual</option>
                   <option>Prefiero no decir</option>
@@ -2542,30 +2593,23 @@ Me gusta la música en vivo, los viajes con mochila y los libros que te cambian 
           <div class="interest-cat">
             <span class="interest-cat-label">Música</span>
             <div class="interest-chips">
-              <div
-                class="interest-chip selected"
-                onclick="toggleInterest(this)"
-              >
-                Jazz
-              </div>
-              <div class="interest-chip" onclick="toggleInterest(this)">
-                Rock
-              </div>
-              <div
-                class="interest-chip selected"
-                onclick="toggleInterest(this)"
-              >
-                Indie
-              </div>
-              <div class="interest-chip" onclick="toggleInterest(this)">
-                Electrónica
-              </div>
-              <div class="interest-chip" onclick="toggleInterest(this)">
-                Pop
-              </div>
-              <div class="interest-chip" onclick="toggleInterest(this)">
-                Folklore
-              </div>
+              <div class="interest-chip" onclick="toggleInterest(this)">Pop</div>
+              <div class="interest-chip" onclick="toggleInterest(this)">Reggaetón</div>
+              <div class="interest-chip" onclick="toggleInterest(this)">Trap</div>
+              <div class="interest-chip" onclick="toggleInterest(this)">Rock</div>
+              <div class="interest-chip" onclick="toggleInterest(this)">Indie</div>
+              <div class="interest-chip" onclick="toggleInterest(this)">Electrónica</div>
+              <div class="interest-chip" onclick="toggleInterest(this)">Rap</div>
+              <div class="interest-chip" onclick="toggleInterest(this)">Techno</div>
+              <div class="interest-chip" onclick="toggleInterest(this)">Metal</div>
+              <div class="interest-chip" onclick="toggleInterest(this)">Jazz</div>
+              <div class="interest-chip" onclick="toggleInterest(this)">Clásica</div>
+              <div class="interest-chip" onclick="toggleInterest(this)">K-pop</div>
+              <div class="interest-chip" onclick="toggleInterest(this)">J-pop</div>
+              <div class="interest-chip" onclick="toggleInterest(this)">R&amp;B</div>
+              <div class="interest-chip" onclick="toggleInterest(this)">Hip hop</div>
+              <div class="interest-chip" onclick="toggleInterest(this)">RKT</div>
+              <div class="interest-chip" onclick="toggleInterest(this)">Folklore</div>
             </div>
           </div>
 
@@ -5135,7 +5179,9 @@ Me gusta la música en vivo, los viajes con mochila y los libros que te cambian 
             const snapOnb = await getDoc(
               doc(db, "usuarios", uid, "gemelo_setup", "data"),
             );
-            onb = (snapOnb.exists() && snapOnb.data().etapa1) || {};
+            const setupGuardado = snapOnb.exists() ? snapOnb.data() : {};
+            onb = setupGuardado.etapa1 || {};
+            mostrarCartelCuestionario(d, setupGuardado);
           } catch (e) {}
           const conOtro = (valor, otro) =>
             valor === "Otro" ? (otro || "").trim() || "Otro" : valor;
@@ -5413,6 +5459,35 @@ Me gusta la música en vivo, los viajes con mochila y los libros que te cambian 
         }
       });
 
+      // Quien ya tiene gemelo: aviso del cuestionario nuevo (si lo armó con el
+      // anterior) o de las opcionales que le quedan. usuarios.cuestionario lo
+      // escribe gemelo-setup.html.
+      function mostrarCartelCuestionario(d, setup) {
+        if (!setup || !setup.completed) return;
+        const c = d.cuestionario || {};
+        let titulo, texto, boton;
+        if (setup.form_version !== 4) {
+          titulo = "Renovamos el cuestionario";
+          texto =
+            "Tu gemelo sigue funcionando y buscando matches con tus respuestas de siempre. " +
+            "Sumá las preguntas nuevas para que te conozca mejor: lo que ya contestaste aparece completo.";
+          boton = "Responder las nuevas →";
+        } else if (c.faltanOpcionales > 0) {
+          titulo = "Tu gemelo puede conocerte más";
+          texto =
+            c.faltanOpcionales === 1
+              ? "Te queda 1 pregunta opcional. Podés completarla cuando quieras."
+              : `Te quedan ${c.faltanOpcionales} preguntas opcionales. Podés completarlas cuando quieras.`;
+          boton = "Completar →";
+        } else {
+          return;
+        }
+        document.getElementById("cuestionarioTitulo").textContent = titulo;
+        document.getElementById("cuestionarioTexto").textContent = texto;
+        document.getElementById("cuestionarioBoton").textContent = boton;
+        document.getElementById("cuestionarioBanner").style.display = "block";
+      }
+
       // ── Guardar en Firestore (llamados desde el script principal) ──
       window._db_saveInfo = async (data) => {
         if (!uid) return;
@@ -5458,6 +5533,17 @@ Me gusta la música en vivo, los viajes con mochila y los libros que te cambian 
               ),
             ].map((c) => c.textContent.trim());
         await setDoc(doc(db, "usuarios", uid), { intereses }, { merge: true });
+        // Mismo catálogo que la etapa 2 del cuestionario: se guarda también
+        // ahí para que el formulario y el gemelo vean lo mismo.
+        try {
+          await setDoc(
+            doc(db, "usuarios", uid, "gemelo_setup", "data"),
+            { etapa2: { intereses } },
+            { merge: true },
+          );
+        } catch (e) {
+          console.error("Error guardando intereses en el cuestionario:", e);
+        }
         // usuarios/{uid}.intereses (arriba) es lo que arma las tarjetas del
         // feed, pero el % de compatibilidad real y las simulaciones leen
         // gemelo/perfil.intereses_onboarding -- ese campo es de

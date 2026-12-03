@@ -1444,6 +1444,11 @@ def generar_prompt_gemelo(
         f"estabilidad={valores.get('estabilidad', 0.5)}; "
         f"aventura={valores.get('aventura', 0.5)}"
     )
+    # Cuestionario v4: valores que la persona puntuó de 1 a 5 además de los
+    # cuatro de base (honestidad, lealtad, libertad, crecimiento...).
+    extras_valores = [f"{k}={v}" for k, v in valores.items() if k not in ("familia", "ambicion", "estabilidad", "aventura")]
+    if extras_valores:
+        valores_txt += "; " + "; ".join(extras_valores)
 
     # ==========================================================
     # OTROS DATOS
@@ -1481,18 +1486,16 @@ def generar_prompt_gemelo(
     # HIJOS
     # ==========================================================
 
-    hijos = perfil.get("hijos") or {}
-
     hijos_map = {
         "Sí": "quiere_hijos",
         "No": "no_quiere_hijos",
         "Ya tengo": "ya_tiene_hijos",
+        "No estoy seguro/a": "no_sabe_si_quiere_hijos",
     }
 
-    hijos_txt = hijos_map.get(
-        hijos.get("postura_hijos"),
-        ""
-    )
+    hijos_txt = hijos_map.get(perfil.get("postura_hijos"), "")
+    if not hijos_txt and perfil.get("tiene_hijos"):
+        hijos_txt = "ya_tiene_hijos"
 
     plan_futuro = (perfil.get("plan_futuro") or "").strip()
 
@@ -1507,6 +1510,9 @@ def generar_prompt_gemelo(
         "politicaHablar": "politica_hablar",
         "religionImportancia": "religion_importancia",
         "religionCompartir": "religion_hablar",
+        "politicaEje": "postura_politica(1 izquierda a 7 derecha)",
+        "religion": "religion",
+        "practicante": "practica_su_religion",
     }
 
     creencias_txt = "; ".join(
@@ -1885,6 +1891,12 @@ VALORES
     if hijos_txt:
         contexto += f"\nhijos={hijos_txt}"
 
+    datos_vida = perfil.get("datos_vida") or {}
+    if datos_vida:
+        contexto += "\n\nDATOS_CONCRETOS (respuestas reales, usalos tal cual cuando venga al caso, no inventes otros)\n" + "\n".join(
+            f"{k}={v}" for k, v in datos_vida.items()
+        )
+
     if plan_futuro:
         contexto += f"\nplan_futuro={plan_futuro}"
 
@@ -2013,6 +2025,12 @@ def generar_prompt_gemelo_personal(perfil, matches_resumen=None, total_simulacio
         )
     if perfil.get("bio"):
         identidad_txt += f"    - Cómo se describe: {perfil['bio']}\n"
+    if perfil.get("plan_futuro"):
+        identidad_txt += f"    - Cómo se imagina en 5 años: {perfil['plan_futuro']}\n"
+    for etiqueta, valor in (perfil.get("datos_vida") or {}).items():
+        identidad_txt += f"    - {etiqueta}: {valor}\n"
+    for nota in perfil.get("notas_personales") or []:
+        identidad_txt += f"    - {nota}\n"
     # estilo_aprendido lo arma actualizar_aprendizaje_gemelo (main.py) a partir
     # de mensajes reales que la persona escribió (chat con su propio gemelo +
     # chats con matches, solo si dio consentimiento) -- a diferencia de
@@ -2227,6 +2245,11 @@ def generar_resumen_gemelo(perfil):
     creencias = perfil.get("creencias") or {}
     if creencias:
         partes_datos.append("Postura frente a política/religión: " + "; ".join(f"{k}: {v}" for k, v in creencias.items()))
+    datos_vida = perfil.get("datos_vida") or {}
+    if datos_vida:
+        partes_datos.append("Datos concretos de su vida y de cómo es en pareja: " + "; ".join(f"{k}: {v}" for k, v in datos_vida.items()))
+    if perfil.get("plan_futuro"):
+        partes_datos.append(f"Cómo se imagina en 5 años: {perfil['plan_futuro']}")
     # A propósito NO se le pasa "fisico_propio" (color/estilo de pelo,
     # altura, contextura) -- el resumen es la bio de una app de citas, y la
     # descripción física ya la muestran las fotos del perfil, no el texto.

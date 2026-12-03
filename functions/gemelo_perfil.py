@@ -14,6 +14,125 @@ BASE_PERSONALIDAD = (
 )
 BASE_VALORES = ("familia", "ambicion", "aventura", "estabilidad")
 
+# Cuestionario v4. Las respuestas siguen guardadas por etapa (etapa1..etapa9),
+# pero la v4 movió preguntas de lugar (la rutina pasó de la etapa 1 a la 2, la
+# psicología de la 6 a la 7, "Hablá como vos" de la 7 a la 8 y el resumen de la
+# 8 a la 9). Como ningún nombre de campo se repite entre preguntas distintas, se
+# leen aplanadas: así funcionan igual los cuestionarios viejos, los nuevos y los
+# de quien respondió el nuevo encima del viejo. Si un campo aparece en dos
+# etapas, gana la etapa más alta, que es donde lo guarda la v4.
+VERSION_CUESTIONARIO = 4
+
+# Campo nuevo -> campos viejos que reemplaza. Si la persona ya respondió el
+# nuevo, los viejos dejan de contar para que la misma respuesta no se sume dos
+# veces; si no, los viejos siguen funcionando como antes.
+REEMPLAZOS = {
+    "noTolera": ("molestaRelacion", "inaceptable"),
+    "similitud5": ("similitud",),
+    "futuro5Texto": ("futuro5anios",),
+    "desconectarOpc": ("desconectar",),
+    "siNoOcupTipo": ("siNoOcup",),
+}
+
+
+def _tiene_valor(valor):
+    if isinstance(valor, list):
+        return len(valor) > 0
+    if isinstance(valor, dict):
+        return len(valor) > 0
+    return valor not in (None, "")
+
+
+def respuestas_planas(respuestas_raw):
+    plano = {}
+    for n in range(1, 10):
+        etapa = respuestas_raw.get(f"etapa{n}")
+        if not isinstance(etapa, dict):
+            continue
+        for campo, valor in etapa.items():
+            # Un vacío de una etapa más nueva no borra una respuesta real de
+            # una etapa vieja: pasa cuando alguien con el cuestionario viejo
+            # abre el nuevo y la etapa se guarda antes de llegar a esa pregunta.
+            if _tiene_valor(valor) or campo not in plano:
+                plano[campo] = valor
+    for nuevo, viejos in REEMPLAZOS.items():
+        if _tiene_valor(plano.get(nuevo)):
+            for viejo in viejos:
+                plano.pop(viejo, None)
+    return plano
+
+
+# Preguntas obligatorias del cuestionario v4 (52). Mismo listado que los
+# data-obl de gemelo-setup.html: si se cambia uno hay que cambiar el otro.
+BIG_FIVE = [
+    # (campo, dominio, invertido, de la versión corta obligatoria)
+    ("bfE1", "E", False, True), ("bfE2", "E", True, True), ("bfE3", "E", False, False),
+    ("bfE4", "E", True, False), ("bfE5", "E", False, True), ("bfE6", "E", True, False),
+    ("bfA1", "A", False, True), ("bfA2", "A", True, True), ("bfA3", "A", False, True),
+    ("bfA4", "A", True, False), ("bfA5", "A", False, False), ("bfA6", "A", False, False),
+    ("bfC1", "C", False, True), ("bfC2", "C", True, True), ("bfC3", "C", False, False),
+    ("bfC4", "C", True, False), ("bfC5", "C", False, True), ("bfC6", "C", False, False),
+    ("bfES1", "ES", True, True), ("bfES2", "ES", False, True), ("bfES3", "ES", True, True),
+    ("bfES4", "ES", True, False), ("bfES5", "ES", True, False), ("bfES6", "ES", True, False),
+    ("bfI1", "I", False, True), ("bfI2", "I", False, True), ("bfI3", "I", False, False),
+    ("bfI4", "I", False, False), ("bfI5", "I", True, True), ("bfI6", "I", True, False),
+]
+APEGO = [("ap1", "ansiedad"), ("ap2", "evitacion"), ("ap3", "ansiedad"),
+         ("ap4", "evitacion"), ("ap5", "ansiedad"), ("ap6", "evitacion")]
+HUMOR = ("hu1", "hu2", "hu3")
+# (campo, clave en perfil.valores, obligatoria)
+VALORES_EXPLICITOS = [
+    ("valFamilia", "familia", True), ("valEstabilidadEconomica", "estabilidad", True),
+    ("valAventura", "aventura", True), ("valAmbicion", "ambicion", True),
+    ("valHonestidad", "honestidad", True), ("valLealtad", "lealtad", True),
+    ("valLibertad", "libertad", True), ("valCrecimiento", "crecimiento_personal", True),
+    ("valCreatividad", "creatividad", False), ("valAyudar", "ayudar_a_otros", False),
+    ("valDiversion", "diversion", False), ("valSalud", "salud_y_bienestar", False),
+    ("valTradicion", "tradicion", False), ("valEspiritualidad", "espiritualidad", False),
+    ("valAmbiente", "cuidado_del_ambiente", False),
+]
+
+OBLIGATORIAS = [
+    "generoIdentidad", "orientacion", "nombre", "edad", "edadMinBusco", "edadMaxBusco",
+    "convivo", "busco", "noTolera", "situacion",
+    "intereses", "hablarHoras",
+    "comoSoy", "persEngancha", "hijosFuturo", "hijosAjenos",
+    *[c for c, _, _, corta in BIG_FIVE if corta],
+    "prefCom", "reaccionConflicto", "necesitasVinc",
+    "citaIdeal",
+    "prioridadCompatibilidad", "politicaImportancia", "religionImportancia",
+    *[c for c, _, obl in VALORES_EXPLICITOS if obl],
+    "modeloRelacion",
+    "tratarBien", "cuandoEstasMal",
+    "estiloIniciar", "estiloInvitar", "estiloResp1", "estiloResp2",
+]
+# Mínimo de opciones para dar por respondida una pregunta de lista.
+MINIMOS_LISTA = {"intereses": 3, "prioridadCompatibilidad": 3}
+ESTETICA_CRUSH = ("colorPelo", "alturaAtrae", "contextura")
+
+
+def faltantes_obligatorias(respuestas_raw):
+    """Campos obligatorios sin responder. Si la persona puso la atracción
+    física entre sus 3 prioridades, las preguntas de "Estética del crush"
+    también pasan a ser obligatorias."""
+    p = respuestas_planas(respuestas_raw)
+    requeridas = list(OBLIGATORIAS)
+    prioridad = _seleccion(p, "prioridadCompatibilidad")
+    if "La atracción física" in prioridad[:3]:
+        requeridas += list(ESTETICA_CRUSH)
+    faltan = []
+    for campo in requeridas:
+        valor = p.get(campo)
+        minimo = MINIMOS_LISTA.get(campo, 1)
+        if isinstance(valor, list):
+            ok = len(valor) >= minimo
+        else:
+            ok = _tiene_valor(valor) and str(valor).strip() != ""
+        if not ok:
+            faltan.append(campo)
+    return faltan
+
+
 PESOS_DEFAULT = {
     "conversacional": 0.26,
     "valores": 0.20,
@@ -60,20 +179,43 @@ REGLAS_PESOS = [
     ("etapa6", "politicaImportancia", "Muy importante", {"creencias": 0.10}),
     ("etapa6", "religionImportancia", "Muy importante", {"creencias": 0.10}),
 
-    # "¿Qué es lo que más te importa para conectar de verdad con alguien?"
-    # (etapa6, prioridadCompatibilidad) -- a diferencia de todas las reglas
-    # de arriba (que INFIEREN el peso de otra respuesta), esta pregunta lo
-    # dice directamente, así que el empujón es más grande (0.10, el mismo
-    # que politica/religionImportancia, el máximo que se usa en esta tabla)
-    # y no se reparte entre varios ejes como conexionPrimero/atraeMas.
-    ("etapa6", "prioridadCompatibilidad", "Los valores que compartimos", {"valores": 0.10}),
-    ("etapa6", "prioridadCompatibilidad", "Los intereses y gustos en común", {"intereses": 0.10}),
-    ("etapa6", "prioridadCompatibilidad", "La química cuando charlamos", {"conversacional": 0.10}),
-    ("etapa6", "prioridadCompatibilidad", "Nuestras personalidades", {"psicologico": 0.10}),
-    ("etapa6", "prioridadCompatibilidad", "Cómo nos comunicamos", {"comunicacion": 0.10}),
-    ("etapa6", "prioridadCompatibilidad", "Compartir creencias (política o religión)", {"creencias": 0.10}),
-    ("etapa6", "prioridadCompatibilidad", "La atracción física", {"fisico": 0.10}),
+    # v4: opciones nuevas de "¿Qué tipo de conexión buscás primero?".
+    ("etapa6", "conexionPrimero", "Natural, que fluya sin esfuerzo", {"conversacional": 0.06}),
+    ("etapa6", "conexionPrimero", "Profunda", {"psicologico": 0.06, "valores": 0.03}),
+
+    # v4: "¿Qué tipo de personalidad te engancha más?" absorbe a atraeMas, así
+    # que cada opción se asocia a un eje del puntaje.
+    ("etapa3", "persEngancha", "Súper expresiva, habladora y con mucha onda", {"conversacional": 0.04}),
+    ("etapa3", "persEngancha", "Tranquila, que sabe escuchar y transmite paz", {"psicologico": 0.04}),
+    ("etapa3", "persEngancha", "Intensa o hiperactiva", {"psicologico": 0.04}),
+    ("etapa3", "persEngancha", "Muy cerrada, de las que cuesta remarles la conversación", {"psicologico": 0.04}),
+    ("etapa3", "persEngancha", "Divertida, con humor, que me hace reír", {"conversacional": 0.05}),
+    ("etapa3", "persEngancha", "Curiosa, con ganas de aprender y probar cosas nuevas", {"intereses": 0.04}),
+    ("etapa3", "persEngancha", "Aventurera, siempre con ganas de hacer planes", {"intereses": 0.03, "conversacional": 0.02}),
+    ("etapa3", "persEngancha", "Cariñosa y demostrativa", {"psicologico": 0.04}),
+    ("etapa3", "persEngancha", "Segura de sí misma, con las cosas claras", {"psicologico": 0.04}),
+    ("etapa3", "persEngancha", "Creativa y artística", {"intereses": 0.04}),
+    ("etapa3", "persEngancha", "Reflexiva y profunda, de charlas largas", {"psicologico": 0.03, "comunicacion": 0.02}),
+    ("etapa3", "persEngancha", "Independiente, con su propia vida", {"valores": 0.04}),
+    ("etapa3", "persEngancha", "Ambiciosa, con metas claras", {"valores": 0.04}),
+    ("etapa3", "persEngancha", "Romántica y soñadora", {"psicologico": 0.04}),
+    ("etapa3", "persEngancha", "Estructurada y concreta", {"valores": 0.04}),
 ]
+
+# "¿Qué es lo que más te importa para conectar de verdad con alguien?" es la
+# única pregunta que dice el peso directamente, y se responde en orden: el
+# primer lugar empuja más que el último, así ordenar las 8 no las empareja.
+PRIORIDAD_EJE = {
+    "Los valores que compartimos": "valores",
+    "Los intereses y gustos en común": "intereses",
+    "La química cuando charlamos": "conversacional",
+    "Nuestras personalidades": "psicologico",
+    "Cómo nos comunicamos": "comunicacion",
+    "Compartir creencias (política o religión)": "creencias",
+    "La atracción física": "fisico",
+    "Nuestros objetivos de vida": "valores",
+}
+PRIORIDAD_POR_PUESTO = (0.12, 0.09, 0.07, 0.05, 0.03, 0.02, 0.01, 0.01)
 
 # (etapa, campo, respuesta_exacta, {"grupo.rasgo": delta})
 REGLAS_NUMERICAS = [
@@ -287,6 +429,77 @@ REGLAS_NUMERICAS = [
     ("etapa5", "siGusta", "Lo muestro con indirectas", {"personalidad.introversion": 0.03}),
     ("etapa5", "siGusta", "Observo si hay reciprocidad", {"personalidad.tolerancia_conflicto": 0.03}),
     ("etapa5", "siGusta", "Me cuesta mucho demostrarlo", {"personalidad.introversion": 0.10}),
+
+    # ── Cuestionario v4: preguntas y opciones nuevas ──
+    ("etapa1", "convivo", "Con mi(s) hijo/a(s)", {"valores.familia": 0.12, "valores.estabilidad": 0.05}),
+    ("etapa1", "busco", "Algo serio", {"valores.estabilidad": 0.08, "valores.familia": 0.03}),
+    ("etapa1", "busco", "Algo casual", {"valores.aventura": 0.08, "personalidad.independencia": 0.05}),
+    ("etapa1", "busco", "Conocer gente y ver qué pasa", {"personalidad.apertura_mental": 0.05}),
+    ("etapa1", "fuma", "Seguido", {"valores.aventura": 0.03}),
+    ("etapa1", "alcohol", "Nunca", {"valores.estabilidad": 0.03}),
+    ("etapa1", "alcohol", "Seguido", {"valores.aventura": 0.05, "personalidad.introversion": -0.03}),
+    ("etapa1", "mascotas", "Sí, perro", {"personalidad.empatia": 0.03}),
+    ("etapa1", "mascotas", "Sí, gato", {"personalidad.empatia": 0.03}),
+    ("etapa1", "mascotas", "Sí, otra", {"personalidad.empatia": 0.03}),
+    # "¿Qué no tolerás?" absorbe molestaRelacion e inaceptable: mismas
+    # señales que tenían esas opciones.
+    ("etapa1", "noTolera", "La infidelidad", {"valores.estabilidad": 0.05}),
+    ("etapa1", "noTolera", "Las mentiras o que me oculten cosas", {"valores.estabilidad": 0.05}),
+    ("etapa1", "noTolera", "Los celos o el control excesivo", {"personalidad.independencia": 0.12}),
+    ("etapa1", "noTolera", "La falta de respeto", {"personalidad.tolerancia_conflicto": 0.05}),
+    ("etapa1", "noTolera", "Los gritos, insultos o la agresividad", {"personalidad.tolerancia_conflicto": 0.05}),
+    ("etapa1", "noTolera", "La indiferencia o la frialdad", {"personalidad.necesidad_afecto": 0.12}),
+    ("etapa1", "noTolera", "Que no cumplan lo que prometen", {"valores.estabilidad": 0.08}),
+    ("etapa1", "noTolera", "La falta de comunicación", {"personalidad.necesidad_afecto": 0.08, "personalidad.empatia": 0.05}),
+    ("etapa1", "noTolera", "Que no respeten mi tiempo o mi espacio", {"personalidad.independencia": 0.10}),
+    ("etapa1", "noTolera", "Que minimicen lo que siento", {"personalidad.sensibilidad_emocional": 0.08, "personalidad.empatia": 0.05}),
+    ("etapa1", "noTolera", "Que me menosprecien o me hagan sentir poca cosa", {"personalidad.sensibilidad_emocional": 0.05}),
+    ("etapa1", "noTolera", "Que no escuchen mi punto de vista", {"personalidad.empatia": 0.05}),
+    ("etapa1", "situacion", "Tengo un emprendimiento / negocio propio", {"valores.ambicion": 0.08, "personalidad.independencia": 0.05}),
+    ("etapa1", "situacion", "Trabajo de manera independiente", {"personalidad.independencia": 0.08}),
+    ("etapa1", "situacion", "Estudio y trabajo", {"valores.ambicion": 0.05}),
+    ("etapa1", "proyectoAdicional", "Emprendimiento", {"valores.ambicion": 0.05}),
+    ("etapa1", "proyectoAdicional", "Arte / música", {"personalidad.apertura_mental": 0.05}),
+    ("etapa1", "proyectoAdicional", "Voluntariado", {"personalidad.empatia": 0.05}),
+    ("etapa1", "proyectoAdicional", "Deporte", {"valores.aventura": 0.03}),
+    ("etapa1", "siNoOcupTipo", "Algo completamente opuesto", {"personalidad.apertura_mental": 0.05, "valores.aventura": 0.03}),
+    ("etapa1", "siNoOcupTipo", "Algo parecido", {"valores.ambicion": 0.05}),
+    ("etapa2", "rutina", "Fluida", {"personalidad.apertura_mental": 0.05, "valores.estabilidad": 0.03}),
+    ("etapa2", "planIdeal", "Salir a comer.", {"personalidad.introversion": -0.03}),
+    ("etapa2", "planIdeal", "Ver una película.", {"personalidad.introversion": 0.03}),
+    ("etapa2", "planIdeal", "Hacer alguna actividad física o deportiva.", {"valores.aventura": 0.05}),
+    ("etapa2", "desconectarOpc", "Escuchar música", {"personalidad.sensibilidad_emocional": 0.03}),
+    ("etapa2", "desconectarOpc", "Ver series o películas", {"personalidad.introversion": 0.03}),
+    ("etapa2", "desconectarOpc", "Hacer ejercicio", {"valores.aventura": 0.05}),
+    ("etapa2", "desconectarOpc", "Salir a caminar o tomar aire", {"personalidad.apertura_mental": 0.03}),
+    ("etapa2", "desconectarOpc", "Estar con amigos/as", {"personalidad.introversion": -0.10}),
+    ("etapa2", "desconectarOpc", "Estar con mi pareja o mi familia", {"valores.familia": 0.08, "personalidad.necesidad_afecto": 0.05}),
+    ("etapa2", "desconectarOpc", "Dormir o descansar", {"personalidad.introversion": 0.03}),
+    ("etapa2", "desconectarOpc", "Cocinar", {"valores.estabilidad": 0.03}),
+    ("etapa2", "desconectarOpc", "Leer", {"personalidad.apertura_mental": 0.05, "personalidad.introversion": 0.03}),
+    ("etapa2", "desconectarOpc", "Jugar videojuegos", {"personalidad.introversion": 0.05}),
+    ("etapa2", "desconectarOpc", "Estar solo/a en silencio", {"personalidad.introversion": 0.12, "personalidad.independencia": 0.05}),
+    ("etapa2", "desconectarOpc", "Navegar por el celular o las redes", {"personalidad.introversion": 0.03}),
+    ("etapa4", "comportaInt", "Miro fijamente a la persona", {"personalidad.introversion": -0.08}),
+    ("etapa5", "carinoPublic", "Ambos", {"personalidad.necesidad_afecto": 0.03}),
+    ("etapa5", "enRelacion", "Reservado/a", {"personalidad.introversion": 0.08}),
+    ("etapa5", "enRelacion", "Intenso/a", {"personalidad.sensibilidad_emocional": 0.08}),
+    ("etapa5", "enRelacion", "Tranquilo/a", {"personalidad.sensibilidad_emocional": -0.05}),
+    ("etapa5", "enRelacion", "Detallista", {"personalidad.empatia": 0.05}),
+    ("etapa5", "enRelacion", "Observador/a", {"personalidad.introversion": 0.05}),
+    ("etapa5", "enRelacion", "Romántico/a", {"personalidad.necesidad_afecto": 0.08}),
+    ("etapa5", "pagoCita", "Dividimos la cuenta", {"personalidad.independencia": 0.03}),
+    ("etapa6", "trabajoLejos", "Lo acepto", {"valores.ambicion": 0.10, "valores.familia": -0.05}),
+    ("etapa6", "trabajoLejos", "Lo rechazo", {"valores.familia": 0.10}),
+    ("etapa6", "trabajoLejos", "Lo hablo y decidimos juntos", {"personalidad.empatia": 0.05}),
+    ("etapa6", "largoPlazo", "Casarnos", {"valores.familia": 0.05, "valores.estabilidad": 0.05}),
+    ("etapa6", "largoPlazo", "Cada uno en su casa", {"personalidad.independencia": 0.10}),
+    ("etapa6", "dineroPareja", "Cuentas separadas", {"personalidad.independencia": 0.05}),
+    ("etapa6", "dineroPareja", "Todo compartido", {"valores.familia": 0.03}),
+    ("etapa6", "vivirOtroPais", "Sí, es un objetivo", {"valores.aventura": 0.10}),
+    ("etapa6", "vivirOtroPais", "No", {"valores.estabilidad": 0.05}),
+    ("etapa6", "modeloRelacion", "Relación abierta", {"personalidad.independencia": 0.08}),
+    ("etapa6", "modeloRelacion", "Poliamor", {"personalidad.independencia": 0.08, "personalidad.apertura_mental": 0.05}),
 ]
 
 # Campos que describen preferencias sobre LA OTRA PERSONA, no rasgos propios.
@@ -307,6 +520,8 @@ CAMPOS_PREFERENCIA_PAREJA = [
 CAMPOS_CREENCIAS = [
     ("etapa6", "politicaImportancia"), ("etapa6", "politicaHablar"),
     ("etapa6", "religionImportancia"), ("etapa6", "religionCompartir"),
+    # v4: además de cuánto les importa, dónde se ubica cada uno.
+    ("etapa6", "politicaEje"), ("etapa6", "religion"), ("etapa6", "practicante"),
 ]
 
 # Preguntas de texto libre -> se citan tal cual en el prompt, con una etiqueta corta.
@@ -323,6 +538,23 @@ CAMPOS_NOTAS = [
     ("etapa6", "psi3", "Cómo manejo soltar personas o idealizar relaciones"),
     ("etapa6", "psi4", "Patrones que se repiten en mi vida"),
     ("etapa6", "psi5", "Lo que más necesito escuchar y nunca me dijeron"),
+    # Cuestionario v4
+    ("etapa2", "hablarHoras", "Temas de los que podría hablar horas"),
+    ("etapa5", "citaIdeal", "Mi primera cita ideal"),
+    ("etapa6", "valorFamilia", "Un valor de mi familia que heredé y uno que no"),
+    ("etapa7", "tratarBien", "Para mí tratar bien a alguien es"),
+    ("etapa7", "cuandoEstasMal", "Cuando estoy mal, lo que necesito de la otra persona y lo que no"),
+    ("etapa7", "teQuiere", "Sé que alguien me quiere de verdad cuando"),
+    ("etapa7", "perdonPedir", "Cómo quiero que me pidan perdón y cómo pido perdón yo"),
+    ("etapa7", "compromiso", "Compromiso para mí significa"),
+    ("etapa7", "enamorarte", "Lo que cambia en mí cuando me enamoro"),
+    ("etapa7", "saberAntes", "Lo que me gustaría que alguien supiera antes de salir conmigo"),
+    ("etapa7", "amorDeTuVida", "Lo que le diría al amor de mi vida"),
+    ("etapa7", "trabajandoDeVos", "Lo que estoy trabajando de mí ahora"),
+    ("etapa7", "cambiarias", "Lo que cambiaría de mí si pudiera"),
+    ("etapa7", "noCambiarias", "Lo que nunca cambiaría de mí"),
+    ("etapa7", "sacoDeCasillas", "La última vez que algo me sacó de mis casillas con alguien cercano"),
+    ("etapa7", "futuro5Texto", "Cómo me imagino en 5 años"),
 ]
 
 _MAPA_PELEA = {
@@ -366,9 +598,11 @@ def _seleccion(datos_etapa, campo):
 
 
 def _reglas_por_campo(reglas):
+    # La etapa de cada regla queda como referencia de dónde está la pregunta,
+    # pero se lee por campo (ver respuestas_planas).
     agrupadas = {}
-    for etapa, campo, respuesta_esperada, cambios in reglas:
-        agrupadas.setdefault((etapa, campo), []).append((respuesta_esperada, cambios))
+    for _etapa, campo, respuesta_esperada, cambios in reglas:
+        agrupadas.setdefault(campo, []).append((respuesta_esperada, cambios))
     return agrupadas
 
 
@@ -396,10 +630,9 @@ def _cambios_promediados(reglas_campo, seleccionadas):
     return resultado
 
 
-def _aplicar_reglas(numerico, respuestas_raw, reglas):
-    for (etapa, campo), reglas_campo in _reglas_por_campo(reglas).items():
-        datos_etapa = respuestas_raw.get(etapa) or {}
-        seleccionadas = {str(v).strip().casefold() for v in _seleccion(datos_etapa, campo)}
+def _aplicar_reglas(numerico, plano, reglas):
+    for campo, reglas_campo in _reglas_por_campo(reglas).items():
+        seleccionadas = {str(v).strip().casefold() for v in _seleccion(plano, campo)}
         cambios = _cambios_promediados(reglas_campo, seleccionadas)
         if cambios is None:
             continue
@@ -408,16 +641,19 @@ def _aplicar_reglas(numerico, respuestas_raw, reglas):
             numerico[grupo][clave] = numerico[grupo].get(clave, 0.5) + delta
 
 
-def _construir_pesos_compatibilidad(respuestas_raw):
+def _construir_pesos_compatibilidad(plano):
     pesos = dict(PESOS_DEFAULT)
-    for (etapa, campo), reglas_campo in _reglas_por_campo(REGLAS_PESOS).items():
-        datos_etapa = respuestas_raw.get(etapa) or {}
-        seleccionadas = {str(v).strip().casefold() for v in _seleccion(datos_etapa, campo)}
+    for campo, reglas_campo in _reglas_por_campo(REGLAS_PESOS).items():
+        seleccionadas = {str(v).strip().casefold() for v in _seleccion(plano, campo)}
         cambios = _cambios_promediados(reglas_campo, seleccionadas)
         if cambios is None:
             continue
         for eje, delta in cambios.items():
             pesos[eje] += delta
+    for puesto, opcion in enumerate(_seleccion(plano, "prioridadCompatibilidad")):
+        eje = PRIORIDAD_EJE.get(str(opcion).strip())
+        if eje and puesto < len(PRIORIDAD_POR_PUESTO):
+            pesos[eje] += PRIORIDAD_POR_PUESTO[puesto]
     total = sum(pesos.values()) or 1.0
     return {eje: round(v / total, 3) for eje, v in pesos.items()}
 
@@ -479,6 +715,8 @@ def _construir_situacion(e1):
     ahora son varias preguntas de opciones (ver gemelo-setup.html)."""
 
     situacion = e1.get("situacion", "")
+    if situacion == "Trabajo en relación de dependencia":
+        situacion = "Trabajo"
     nivel = _con_otro(e1, "nivelEstudio", "nivelEstudioOtro")
     area = _con_otro(e1, "areaTrabajo", "areaTrabajoOtro")
     proyecto = _con_otro(e1, "proyectoAdicional", "proyectoAdicionalOtro")
@@ -522,13 +760,13 @@ def _construir_identidad(e1):
         "estudia_carrera": _lugar(e1.get("carreraEstudio")),
         "estudia_en": _lugar(e1.get("dondeEstudia")),
         "trabaja_en": _lugar(e1.get("dondeTrabaja")),
-        "area_trabajo": _con_otro(e1, "areaTrabajo", "areaTrabajoOtro"),
+        "area_trabajo": _con_otro(e1, "areaTrabajo", "areaTrabajoOtro") if e1.get("areaTrabajo") else "",
         "convivencia": e1.get("convivo", ""),
         "signo": e1.get("signo", ""),
         "genero": genero,
         "orientacion": orientacion,
-        # Ya no se pregunta en el onboarding (la app es solo para "Algo
-        # serio") -- queda por perfiles viejos/editados a mano en perfil.html.
+        # Obligatoria desde el cuestionario v4. Filtra en
+        # compatibilidad.compatible_por_busco.
         "busco": e1.get("busco", ""),
     }
 
@@ -559,11 +797,21 @@ def _categorizar_intereses(e2):
     if e2.get("estetica"):
         categorias["estilo_ropa"] = [e2["estetica"]]
 
+    elegidos = [str(i) for i in _seleccion(e2, "intereses") if str(i).strip()]
+    if elegidos:
+        categorias["intereses_elegidos"] = elegidos
+    temas = _temas_hablar_horas(e2)
+    if temas:
+        categorias["podria_hablar_horas_de"] = temas
+
     return categorias
 
 
 def _construir_intereses(e1, e2):
-    intereses = []
+    # v4: el catálogo (ordenado por importancia) y los temas de los que podría
+    # hablar horas. Lo de abajo son las preguntas del cuestionario viejo.
+    intereses = [str(i).strip() for i in _seleccion(e2, "intereses")]
+    intereses += _temas_hablar_horas(e2)
     if e2.get("artista"):
         intereses.append(e2["artista"])
     intereses += _seleccion(e2, "genero")
@@ -606,7 +854,7 @@ def _construir_hijos(e3):
     con alguien que ya tiene hijos, no se lo empareja con alguien que sí
     tiene, y viceversa."""
     return {
-        "tiene_hijos": e3.get("hijosFuturo") == "Ya tengo",
+        "tiene_hijos": e3.get("hijosFuturo") == "Ya tengo" or e3.get("convivo") == "Con mi(s) hijo/a(s)",
         "tolerancia_hijos": e3.get("hijosAjenos", ""),
         # Postura cruda ("Sí"/"No"/"Ya tengo") -- tiene_hijos arriba solo
         # captura el caso "Ya tengo", perdiendo la distinción querer/no
@@ -632,7 +880,7 @@ def _construir_fisico_propio(e6):
     }
 
 
-def _construir_conflictos(e4):
+def _construir_conflictos(e4, no_tolera=None):
     pelea = (e4.get("pelea") or "").strip()
     molesta = (e4.get("cuandoMolesta") or "").strip()
     reaccion_conflicto = (e4.get("reaccionConflicto") or "").strip()
@@ -646,22 +894,24 @@ def _construir_conflictos(e4):
         conflictos["reaccion_ante_conflicto"] = _MAPA_REACCION_CONFLICTO[reaccion_conflicto]
     if molesta_relacion in _MAPA_MOLESTA_RELACION:
         conflictos["que_le_molesta_en_relacion"] = _MAPA_MOLESTA_RELACION[molesta_relacion]
+    if no_tolera and not molesta_relacion:
+        conflictos["que_no_tolera"] = "no tolera en una relación: " + ", ".join(no_tolera).lower()
     return conflictos
 
 
-def _construir_notas(respuestas_raw):
+def _construir_notas(plano):
     notas = []
-    for etapa, campo, etiqueta in CAMPOS_NOTAS:
-        texto = ((respuestas_raw.get(etapa) or {}).get(campo) or "").strip()
+    for _etapa, campo, etiqueta in CAMPOS_NOTAS:
+        texto = str(plano.get(campo) or "").strip()
         if texto:
             notas.append(f"{etiqueta}: {texto}")
     return notas
 
 
-def _construir_preferencias_pareja(respuestas_raw):
+def _construir_preferencias_pareja(plano):
     prefs = {}
-    for etapa, campo in CAMPOS_PREFERENCIA_PAREJA:
-        valor = (respuestas_raw.get(etapa) or {}).get(campo)
+    for _etapa, campo in CAMPOS_PREFERENCIA_PAREJA:
+        valor = plano.get(campo)
         if valor:
             prefs[campo] = valor
     return prefs
@@ -685,6 +935,17 @@ MAPA_PREFERENCIAS_PERSONALIDAD = [
     ("etapa3", "persEngancha", "Tranquila, que sabe escuchar y transmite paz", {"introversion": 0.55, "empatia": 0.75}),
     ("etapa3", "persEngancha", "Intensa o hiperactiva", {"introversion": 0.15, "sensibilidad_emocional": 0.7}),
     ("etapa3", "persEngancha", "Muy cerrada, de las que cuesta remarles la conversación", {"introversion": 0.85}),
+    ("etapa3", "persEngancha", "Divertida, con humor, que me hace reír", {"sarcasmo": 0.7, "introversion": 0.3}),
+    ("etapa3", "persEngancha", "Curiosa, con ganas de aprender y probar cosas nuevas", {"apertura_mental": 0.85}),
+    ("etapa3", "persEngancha", "Aventurera, siempre con ganas de hacer planes", {"apertura_mental": 0.75, "introversion": 0.3}),
+    ("etapa3", "persEngancha", "Cariñosa y demostrativa", {"necesidad_afecto": 0.75, "empatia": 0.7}),
+    ("etapa3", "persEngancha", "Segura de sí misma, con las cosas claras", {"independencia": 0.7, "tolerancia_conflicto": 0.7}),
+    ("etapa3", "persEngancha", "Creativa y artística", {"apertura_mental": 0.85}),
+    ("etapa3", "persEngancha", "Reflexiva y profunda, de charlas largas", {"apertura_mental": 0.75, "introversion": 0.6}),
+    ("etapa3", "persEngancha", "Independiente, con su propia vida", {"independencia": 0.8}),
+    ("etapa3", "persEngancha", "Ambiciosa, con metas claras", {"ambicion": 0.8}),
+    ("etapa3", "persEngancha", "Romántica y soñadora", {"sensibilidad_emocional": 0.7, "necesidad_afecto": 0.7}),
+    ("etapa3", "persEngancha", "Estructurada y concreta", {"apertura_mental": 0.35, "independencia": 0.6}),
 ]
 
 # Cada green/red flag del mini-juego (etapa5, ver FLAGS_JUEGO más abajo)
@@ -702,16 +963,16 @@ MAPA_FLAGS_RASGOS = [
     {"apertura_mental": 0.25},                           # 7  Prefiere tener todo planeado con anticipación
     {"sensibilidad_emocional": 0.8},                     # 8  Llora o se emociona fácil con pelis o canciones
     {"sensibilidad_emocional": 0.25, "introversion": 0.6}, # 9  Es difícil saber qué le pasa por dentro
-    {"introversion": 0.75},                              # 10 Prefiere un plan tranquilo en casa antes que salir de joda
+    {"introversion": 0.75},                              # 10 Prefiere un plan tranquilo en casa antes que salir de fiesta
     {"independencia": 0.25, "necesidad_afecto": 0.55},   # 11 Necesita hablar las cosas con alguien para procesarlas
     {"independencia": 0.8},                              # 12 Prefiere resolver todo solo/a antes que pedir ayuda
     {"ambicion": 0.8},                                   # 13 Prioriza el estudio o el trabajo por encima de casi todo
-    {"tolerancia_conflicto": 0.8},                       # 14 Le cuesta bajar los brazos en una discusión, aunque tenga razón
+    {"tolerancia_conflicto": 0.8},                       # 14 Nunca baja los brazos en una discusión, aunque se dé cuenta de que no tiene razón
     {"tolerancia_conflicto": 0.2},                       # 15 Prefiere evitar el conflicto antes que discutir
 ]
 
 
-def _construir_preferencias_pareja_personalidad(respuestas_raw):
+def _construir_preferencias_pareja_personalidad(plano):
     """Objetivo de personalidad para una pareja, combinando atraeMas/
     persEngancha y los green/red flags -- si varias señales tocan el mismo
     rasgo, se promedian en vez de que la última pise a las anteriores."""
@@ -721,13 +982,12 @@ def _construir_preferencias_pareja_personalidad(respuestas_raw):
         for rasgo, valor in rasgos.items():
             acumulado.setdefault(rasgo, []).append(valor)
 
-    for etapa, campo, respuesta_esperada, rasgos in MAPA_PREFERENCIAS_PERSONALIDAD:
-        datos_etapa = respuestas_raw.get(etapa) or {}
-        seleccionadas = {str(v).strip().casefold() for v in _seleccion(datos_etapa, campo)}
+    for _etapa, campo, respuesta_esperada, rasgos in MAPA_PREFERENCIAS_PERSONALIDAD:
+        seleccionadas = {str(v).strip().casefold() for v in _seleccion(plano, campo)}
         if respuesta_esperada.strip().casefold() in seleccionadas:
             _sumar(rasgos)
 
-    flags = (respuestas_raw.get("etapa5") or {}).get("flags")
+    flags = plano.get("flags")
     if isinstance(flags, dict):
         for indice, voto in flags.items():
             if voto not in ("green", "red"):
@@ -741,10 +1001,10 @@ def _construir_preferencias_pareja_personalidad(respuestas_raw):
     return {rasgo: round(sum(vals) / len(vals), 2) for rasgo, vals in acumulado.items()}
 
 
-def _construir_creencias(respuestas_raw):
+def _construir_creencias(plano):
     creencias = {}
-    for etapa, campo in CAMPOS_CREENCIAS:
-        valor = (respuestas_raw.get(etapa) or {}).get(campo)
+    for _etapa, campo in CAMPOS_CREENCIAS:
+        valor = plano.get(campo)
         if valor:
             creencias[campo] = valor
     return creencias
@@ -766,16 +1026,17 @@ FLAGS_JUEGO = [
     "Prefiere tener todo planeado con anticipación",
     "Llora o se emociona fácil con pelis o canciones",
     "Es difícil saber qué le pasa por dentro",
-    "Prefiere un plan tranquilo en casa antes que salir de joda",
+    "Prefiere un plan tranquilo en casa antes que salir de fiesta",
     "Necesita hablar las cosas con alguien para procesarlas",
     "Prefiere resolver todo solo/a antes que pedir ayuda",
     "Prioriza el estudio o el trabajo por encima de casi todo",
-    "Le cuesta bajar los brazos en una discusión, aunque tenga razón",
+    "Nunca baja los brazos en una discusión, aunque se dé cuenta de que no tiene razón",
     "Prefiere evitar el conflicto antes que discutir",
 ]
 
 
 def _resumir_flags(e5):
+    # e5 puede ser la etapa 5 o las respuestas aplanadas: las dos tienen "flags".
     """Además del conteo (para mostrar "marcaste X green flags"), guarda el
     TEXTO de cada comportamiento marcado green/red -- antes solo se
     contaba, así que el gemelo nunca podía saber CUÁLES eran esos green/red
@@ -806,29 +1067,274 @@ def _resumir_flags(e5):
     }
 
 
-def construir_perfil_gemelo(respuestas_raw):
-    """Toma el doc completo de usuarios/{uid}/gemelo_setup/data (etapa1..etapa8,
-    gemelo_final, completed) y devuelve el perfil normalizado para prueba.py.
+# ── Cuestionario v4: escalas de 1 a 5 ──
 
-    etapa7 (respuestas de texto libre sobre cómo escribe/respondería en una
-    charla real) NO se procesa acá -- esta función es pura (sin llamadas a
-    OpenAI) para poder usarla en tests sin red/API key. El análisis de estilo
-    de esas respuestas lo hace main._aplicar_estilo_desde_onboarding, llamado
-    aparte por generar_perfil_gemelo/generar_gemelo_ahora después de esta
-    función."""
-    e1 = respuestas_raw.get("etapa1") or {}
-    e2 = respuestas_raw.get("etapa2") or {}
-    e3 = respuestas_raw.get("etapa3") or {}
-    e4 = respuestas_raw.get("etapa4") or {}
-    e5 = respuestas_raw.get("etapa5") or {}
-    e6 = respuestas_raw.get("etapa6") or {}
-    e8 = respuestas_raw.get("etapa8") or {}
+def _escala(valor):
+    """1..5 -> 0.0..1.0, o None si no está respondida."""
+    try:
+        n = float(valor)
+    except (TypeError, ValueError):
+        return None
+    if not 1 <= n <= 5:
+        return None
+    return (n - 1) / 4
+
+
+def _promedio(valores):
+    valores = [v for v in valores if v is not None]
+    return sum(valores) / len(valores) if valores else None
+
+
+def _big_five(plano):
+    """Promedio por dominio (E, A, C, ES, I), con los ítems invertidos
+    puntuados al revés. Solo los dominios con al menos un ítem respondido."""
+    por_dominio = {}
+    for campo, dominio, invertido, _corta in BIG_FIVE:
+        v = _escala(plano.get(campo))
+        if v is None:
+            continue
+        por_dominio.setdefault(dominio, []).append(1 - v if invertido else v)
+    return {d: round(sum(vs) / len(vs), 2) for d, vs in por_dominio.items()}
+
+
+def _apego(plano):
+    dims = {}
+    for campo, dim in APEGO:
+        v = _escala(plano.get(campo))
+        if v is not None:
+            dims.setdefault(dim, []).append(v)
+    return {d: round(sum(vs) / len(vs), 2) for d, vs in dims.items()}
+
+
+def _mezclar(actual, objetivo, peso):
+    if objetivo is None:
+        return actual
+    return actual * (1 - peso) + objetivo * peso
+
+
+def _aplicar_escalas(personalidad, valores, plano):
+    """Las escalas son la medida más directa que hay de cada rasgo, así que
+    pesan más que las reglas de las preguntas de opciones, pero no las
+    reemplazan: lo demás que respondió sigue moviendo el rasgo."""
+    bf = _big_five(plano)
+    if "E" in bf:
+        personalidad["introversion"] = _mezclar(personalidad["introversion"], 1 - bf["E"], 0.6)
+    if "A" in bf:
+        personalidad["empatia"] = _mezclar(personalidad["empatia"], bf["A"], 0.6)
+    if "I" in bf:
+        personalidad["apertura_mental"] = _mezclar(personalidad["apertura_mental"], bf["I"], 0.6)
+    if "ES" in bf:
+        personalidad["sensibilidad_emocional"] = _mezclar(personalidad["sensibilidad_emocional"], 1 - bf["ES"], 0.6)
+    if "C" in bf:
+        valores["estabilidad"] = _mezclar(valores["estabilidad"], bf["C"], 0.3)
+
+    ap = _apego(plano)
+    ansiedad, evitacion = ap.get("ansiedad"), ap.get("evitacion")
+    if ansiedad is not None or evitacion is not None:
+        a = 0.5 if ansiedad is None else ansiedad
+        e = 0.5 if evitacion is None else evitacion
+        personalidad["necesidad_afecto"] = _mezclar(personalidad["necesidad_afecto"], _clip01(0.5 + 0.5 * (a - e)), 0.4)
+    if evitacion is not None:
+        personalidad["independencia"] = _mezclar(personalidad["independencia"], evitacion, 0.3)
+    if ansiedad is not None:
+        personalidad["sensibilidad_emocional"] = _mezclar(personalidad["sensibilidad_emocional"], ansiedad, 0.2)
+
+    humor = _promedio([_escala(plano.get(c)) for c in HUMOR])
+    if humor is not None:
+        personalidad["sarcasmo"] = _mezclar(personalidad["sarcasmo"], humor, 0.5)
+
+    for campo, clave, _obl in VALORES_EXPLICITOS:
+        v = _escala(plano.get(campo))
+        if v is None:
+            continue
+        if clave in valores:
+            # Las 4 que ya existían se infieren de otras respuestas; la
+            # pregunta directa pesa más.
+            valores[clave] = _mezclar(valores[clave], v, 0.6)
+        else:
+            valores[clave] = v
+    libertad = _escala(plano.get("valLibertad"))
+    if libertad is not None:
+        personalidad["independencia"] = _mezclar(personalidad["independencia"], libertad, 0.2)
+
+    return bf, ap, humor
+
+
+# ── Cuestionario v4: datos concretos ──
+
+# Opciones viejas de "qué te molesta" / "qué es inaceptable" con su
+# equivalente en "¿Qué no tolerás en una relación?".
+_NO_TOLERA_DESDE_INACEPTABLE = {
+    "Que me falte el respeto": "La falta de respeto",
+    "Que me mienta o me oculte cosas": "Las mentiras o que me oculten cosas",
+    "Que minimice lo que siento": "Que minimicen lo que siento",
+    "Que me grite o se vuelva agresivo/a": "Los gritos, insultos o la agresividad",
+    "Que no escuche mi punto de vista": "Que no escuchen mi punto de vista",
+}
+
+
+def _no_tolera(plano):
+    """Lista de lo que no tolera. Con el cuestionario viejo se arma desde
+    "¿Qué es lo que más te molesta?" y "¿Qué es inaceptable en una
+    discusión?", que la v4 unificó en esta pregunta."""
+    lista = []
+    for v in _seleccion(plano, "noTolera"):
+        if v == "Otra (texto libre)" or v == "Otra":
+            otro = str(plano.get("noToleraOtro") or "").strip()
+            if otro:
+                lista.append(otro[:80])
+        else:
+            lista.append(v)
+    if lista:
+        return lista
+    viejo = plano.get("molestaRelacion")
+    if viejo:
+        lista.append(viejo)
+    for v in _seleccion(plano, "inaceptable"):
+        nuevo = _NO_TOLERA_DESDE_INACEPTABLE.get(v, v)
+        if nuevo not in lista:
+            lista.append(nuevo)
+    return lista
+
+
+def _lista_con_otro(plano, campo, campo_otro):
+    lista = []
+    for v in _seleccion(plano, campo):
+        if v in ("Otro", "Otra"):
+            otro = str(plano.get(campo_otro) or "").strip()
+            if otro:
+                lista.append(otro[:80])
+        else:
+            lista.append(v)
+    return lista
+
+
+def _numero_eje_politico(valor):
+    texto = str(valor or "").strip()
+    return int(texto[0]) if texto[:1].isdigit() else None
+
+
+def _estilo_vida(plano):
+    """Respuestas que se comparan entre los dos en el eje de valores
+    (compatibilidad.compatibilidad_estilo_vida)."""
+    campos = ("fuma", "alcohol", "mascotas", "pagoCita", "trabajoLejos", "largoPlazo",
+              "dineroPareja", "vivirOtroPais", "infidelidad", "familiaEnPareja")
+    datos = {c: plano.get(c) for c in campos if _tiene_valor(plano.get(c))}
+    mentir = _escala(plano.get("mentirValido"))
+    if mentir is not None:
+        datos["mentirValido"] = mentir
+    return datos
+
+
+# (campo, etiqueta) de las respuestas de opciones que van tal cual al gemelo,
+# para que en las charlas pueda usar el dato real en vez de inventarlo.
+DATOS_VIDA = [
+    ("busco", "qué busca ahora"),
+    ("modeloRelacion", "modelo de relación"),
+    ("fuma", "fuma"),
+    ("queFuma", "qué fuma"),
+    ("alcohol", "alcohol"),
+    ("mascotas", "mascotas"),
+    ("siNoOcupTipo", "si no hubiese elegido lo que hace, haría"),
+    ("rutina", "su rutina suele ser"),
+    ("planIdeal", "plan para una tarde libre"),
+    ("impactoEmoc", "cuando se entera de algo malo"),
+    ("causaAnsiedad", "le genera ansiedad"),
+    ("familiaEnPareja", "familia en la pareja"),
+    ("velocResp", "responde mensajes"),
+    ("demostrar", "demuestra cariño con"),
+    ("pedirAlgo", "pedir lo que necesita"),
+    ("comportaInt", "con alguien que le interesa"),
+    ("necesitasVinc", "se siente acompañado/a con"),
+    ("veloc", "al conocer a alguien prefiere"),
+    ("profConv", "en una primera charla"),
+    ("pagoCita", "la primera cita la pagarían"),
+    ("carinoPublic", "cariño en pareja"),
+    ("enRelacion", "en una relación es"),
+    ("conexionPrimero", "conexión que busca primero"),
+    ("persEngancha", "personalidad que le engancha"),
+    ("trabajoLejos", "si le ofrecen un trabajo mejor lejos de su familia y pareja"),
+    ("largoPlazo", "a largo plazo espera"),
+    ("infidelidad", "considera infidelidad"),
+    ("dineroPareja", "dinero en pareja"),
+    ("vivirOtroPais", "vivir en otro país"),
+    ("perdonar", "le cuesta más"),
+]
+
+_NIVEL_ESCALA = ((0.25, "bajo"), (0.45, "medio-bajo"), (0.65, "medio"), (0.85, "medio-alto"))
+
+
+def _nivel(v):
+    for tope, texto in _NIVEL_ESCALA:
+        if v < tope:
+            return texto
+    return "alto"
+
+
+def _datos_vida(plano, no_tolera, bf, ap, humor, valores_explicitos):
+    datos = {}
+    for campo, etiqueta in DATOS_VIDA:
+        valor = plano.get(campo)
+        if not _tiene_valor(valor):
+            continue
+        datos[etiqueta] = ", ".join(map(str, valor)) if isinstance(valor, list) else str(valor)
+    desconectar = _lista_con_otro(plano, "desconectarOpc", "desconectarOtro")
+    if desconectar:
+        datos["para desconectar"] = ", ".join(desconectar)
+    if no_tolera:
+        datos["no tolera en una relación"] = ", ".join(no_tolera)
+    mentir = plano.get("mentirValido")
+    if _escala(mentir) is not None:
+        datos["mentir para no lastimar es válido (1 nada de acuerdo, 5 totalmente)"] = str(mentir)
+    similitud = plano.get("similitud5")
+    if _escala(similitud) is not None:
+        datos["le atraen personas parecidas a sí (1 a 5)"] = str(similitud)
+    if "C" in bf:
+        datos["responsabilidad y orden"] = _nivel(bf["C"])
+    if "ansiedad" in ap:
+        datos["miedo a no ser querido/a en pareja"] = _nivel(ap["ansiedad"])
+    if "evitacion" in ap:
+        datos["incomodidad con la cercanía"] = _nivel(ap["evitacion"])
+    if humor is not None:
+        datos["usa el humor"] = _nivel(humor)
+    importantes = [k.replace("_", " ") for k, v in valores_explicitos.items() if v >= 0.99]
+    if importantes:
+        datos["valores muy importantes para su vida"] = ", ".join(importantes)
+    return datos
+
+
+def _temas_hablar_horas(plano):
+    """"¿De qué podrías hablar horas?" (hasta 3 temas): se suman como
+    intereses para que entren al puntaje y a los temas de las charlas."""
+    texto = str(plano.get("hablarHoras") or "")
+    partes = []
+    for trozo in texto.replace(" y ", ",").replace(";", ",").replace("\n", ",").split(","):
+        t = " ".join(trozo.split()).strip(" .")
+        if 2 <= len(t) <= 40:
+            partes.append(t[0].upper() + t[1:])
+    return partes[:3]
+
+
+def construir_perfil_gemelo(respuestas_raw):
+    """Toma el doc completo de usuarios/{uid}/gemelo_setup/data y devuelve el
+    perfil normalizado. Sirve igual para el cuestionario viejo (etapa1..8) y
+    para el v4 (etapa1..9), porque lee las respuestas aplanadas.
+
+    "Hablá como vos" (etapa 7 en el viejo, 8 en el v4) NO se procesa acá:
+    esta función es pura (sin llamadas al modelo) para poder probarla sin
+    red. El análisis de estilo lo hace main._aplicar_estilo_desde_onboarding."""
+    plano = respuestas_planas(respuestas_raw)
 
     personalidad = {k: 0.5 for k in BASE_PERSONALIDAD}
     valores = {k: 0.5 for k in BASE_VALORES}
     numerico = {"personalidad": personalidad, "valores": valores}
 
-    _aplicar_reglas(numerico, respuestas_raw, REGLAS_NUMERICAS)
+    _aplicar_reglas(numerico, plano, REGLAS_NUMERICAS)
+    for grupo in numerico.values():
+        for clave in grupo:
+            grupo[clave] = _clip01(grupo[clave])
+
+    bf, ap, humor = _aplicar_escalas(personalidad, valores, plano)
 
     for grupo in numerico.values():
         for clave in grupo:
@@ -839,56 +1345,70 @@ def construir_perfil_gemelo(respuestas_raw):
     # recalcula dos veces para no generar contradicciones.
     personalidad["ambicion"] = valores["ambicion"]
 
-    intereses = _construir_intereses(e1, e2)
+    intereses = _construir_intereses(plano, plano)
+    no_tolera = _no_tolera(plano)
+    valores_explicitos = {k: v for k, v in valores.items() if k not in BASE_VALORES}
+    estilo_chat = _construir_estilo_chat(plano, plano)
+    if humor is not None and humor >= 0.65:
+        estilo_chat["usa_humor"] = True
+
+    similitud = plano.get("similitud5")
+    if _escala(similitud) is None:
+        viejo = plano.get("similitud")
+        similitud = {"Muy parecido/a a vos": 5, "Completamente diferente": 1}.get(viejo)
+    else:
+        similitud = int(float(similitud))
+
+    catalogo = [str(i) for i in _seleccion(plano, "intereses") if str(i).strip()]
 
     perfil = {
-        **_construir_identidad(e1),
-        **_construir_hijos(e3),
-        # "intereses"/"intereses_onboarding" empiezan iguales acá (primera
-        # vez que se genera el perfil), pero main.generar_gemelo_ahora es
-        # quien de verdad los mantiene actualizados en cada regeneración
-        # posterior: combina esto (lo recalculado a partir de las 6
-        # respuestas de acá abajo) con lo que ya hubiera acumulado antes
-        # (elegido a mano en perfil.html, o aprendido de chats reales vía
-        # actualizar_aprendizaje_gemelo) -- así un cambio de respuesta acá
-        # REEMPLAZA el interés viejo de ese mismo campo, sin borrar lo
-        # demás. "intereses_slots" es la lista SOLO de lo que sale de estas
-        # 6 respuestas puntuales (sin lo acumulado aparte) -- generar_gemelo_
-        # ahora la usa como referencia para saber qué reemplazar.
+        **_construir_identidad(plano),
+        **_construir_hijos(plano),
+        # "intereses"/"intereses_onboarding" empiezan iguales acá, pero
+        # main.generar_gemelo_ahora es quien los mantiene en cada
+        # regeneración: combina esto con lo acumulado aparte (elegido a mano
+        # en perfil.html o aprendido de chats). "intereses_slots" es SOLO lo
+        # que sale del cuestionario, y es la referencia para saber qué
+        # reemplazar la próxima vez.
         "intereses": intereses,
         "intereses_onboarding": intereses,
         "intereses_slots": intereses,
-        "intereses_categorias": _categorizar_intereses(e2),
+        "intereses_categorias": _categorizar_intereses(plano),
         "personalidad": personalidad,
-        "estilo_chat": _construir_estilo_chat(e3, e4),
+        "estilo_chat": estilo_chat,
         "valores": valores,
-        "conflictos": _construir_conflictos(e4),
-        "notas_personales": _construir_notas(respuestas_raw),
-        "preferencias_pareja": _construir_preferencias_pareja(respuestas_raw),
-        "preferencias_pareja_personalidad": _construir_preferencias_pareja_personalidad(respuestas_raw),
-        "fisico_propio": _construir_fisico_propio(e6),
-        "creencias": _construir_creencias(respuestas_raw),
-        # Preferencia de medio de comunicación ("Mensajes de texto"/"Audios"/
-        # "Llamadas"/"Videollamadas"/"Verse en persona") -- además de nutrir
-        # personalidad.introversion vía REGLAS_NUMERICAS, es el dato crudo
-        # que lee compatibilidad.compatibilidad_comunicacion() directamente.
-        "prefCom": e4.get("prefCom", ""),
-        # Orden de prioridad tal cual lo eligió la persona (etapa6,
-        # "¿qué es lo que más te importa...?") -- ya alimenta los pesos de
-        # compatibilidad (_construir_pesos_compatibilidad, arriba); se
-        # guarda también tal cual para que generar_prompt_gemelo
-        # (simulador.py) pueda usarlo en las simulaciones de escenarios.
-        "prioridad_compatibilidad": _seleccion(e6, "prioridadCompatibilidad"),
-        # Postura cruda de "¿Cómo te imaginás en 5 años?" (etapa3,
-        # futuro5anios) -- antes solo alimentaba valores.estabilidad/
-        # familia/ambicion/aventura (números abstractos), nunca llegaba
-        # como dato concreto a generar_prompt_gemelo, así que las
-        # simulaciones no podían tocar el tema de plan de vida a futuro sin
-        # inventar. Dice mucho de si encajan a futuro, amerita ser un dato
-        # real disponible en la charla.
-        "plan_futuro": e3.get("futuro5anios", ""),
-        "pesos_compatibilidad": _construir_pesos_compatibilidad(respuestas_raw),
-        "flags_resumen": _resumir_flags(e5),
-        "bio": (respuestas_raw.get("gemelo_final") or e8.get("gedit") or "").strip(),
+        "conflictos": _construir_conflictos(plano, no_tolera),
+        "notas_personales": _construir_notas(plano),
+        "preferencias_pareja": _construir_preferencias_pareja(plano),
+        "preferencias_pareja_personalidad": _construir_preferencias_pareja_personalidad(plano),
+        "fisico_propio": _construir_fisico_propio(plano),
+        "creencias": _construir_creencias(plano),
+        # Dato crudo que lee compatibilidad.compatibilidad_comunicacion().
+        "prefCom": plano.get("prefCom", ""),
+        # Orden de prioridad tal cual lo eligió la persona: fija los pesos
+        # (_construir_pesos_compatibilidad) y lo usan las simulaciones.
+        "prioridad_compatibilidad": _seleccion(plano, "prioridadCompatibilidad"),
+        # "¿Cómo te imaginás en 5 años?": de opciones en el viejo, escrita en
+        # el v4. Es dato concreto para que las charlas hablen del futuro.
+        "plan_futuro": str(plano.get("futuro5Texto") or plano.get("futuro5anios") or "").strip(),
+        "pesos_compatibilidad": _construir_pesos_compatibilidad(plano),
+        "flags_resumen": _resumir_flags(plano),
+        "bio": (respuestas_raw.get("gemelo_final") or plano.get("gedit") or "").strip(),
+        # ── v4 ──
+        "modelo_relacion": plano.get("modeloRelacion", ""),
+        "no_tolera": no_tolera,
+        "en_relacion": _seleccion(plano, "enRelacion"),
+        "veloc_resp": plano.get("velocResp", ""),
+        "prefiere_parecidos": similitud,
+        "estilo_vida": _estilo_vida(plano),
+        "datos_vida": _datos_vida(plano, no_tolera, bf, ap, humor, valores_explicitos),
+        "big_five": bf,
+        "apego": ap,
+        "cita_ideal": str(plano.get("citaIdeal") or "").strip(),
+        "cuestionario_version": VERSION_CUESTIONARIO if respuestas_raw.get("form_version") == VERSION_CUESTIONARIO else 3,
     }
+    if catalogo:
+        # Los 3 primeros del catálogo, en el orden que eligió la persona, son
+        # los que más le importan (mismo campo que ordena perfil.html).
+        perfil["intereses_prioritarios"] = catalogo[:3]
     return perfil
