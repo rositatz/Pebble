@@ -75,7 +75,7 @@ BIG_FIVE = [
     ("bfES1", "ES", True, True), ("bfES2", "ES", False, True), ("bfES3", "ES", True, True),
     ("bfES4", "ES", True, False), ("bfES5", "ES", True, False), ("bfES6", "ES", True, False),
     ("bfI1", "I", False, True), ("bfI2", "I", False, True), ("bfI3", "I", False, False),
-    ("bfI4", "I", False, False), ("bfI5", "I", True, True), ("bfI6", "I", True, False),
+    ("bfI4", "I", False, False), ("bfI5", "I", True, True),
 ]
 APEGO = [("ap1", "ansiedad"), ("ap2", "evitacion"), ("ap3", "ansiedad"),
          ("ap4", "evitacion"), ("ap5", "ansiedad"), ("ap6", "evitacion")]
