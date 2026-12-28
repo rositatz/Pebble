@@ -3514,6 +3514,24 @@ Me gusta la música en vivo, los viajes con mochila y los libros que te cambian 
             </div>
             <div class="sheet-row">
               <div class="sheet-row-info">
+                <span class="sheet-row-label">Mensajes nuevos</span>
+                <span class="sheet-row-desc"
+                  >Te avisamos en la app y por mail cuando un match te
+                  escribe</span
+                >
+              </div>
+              <div class="toggle-wrap">
+                <input
+                  type="checkbox"
+                  class="toggle-input"
+                  id="notifMensajes"
+                  checked
+                />
+                <label class="toggle-label" for="notifMensajes"></label>
+              </div>
+            </div>
+            <div class="sheet-row">
+              <div class="sheet-row-info">
                 <span class="sheet-row-label">Novedades de Pebble</span>
                 <span class="sheet-row-desc"
                   >Actualizaciones, mejoras y tips de la app</span
@@ -4621,6 +4639,7 @@ Me gusta la música en vivo, los viajes con mochila y los libros que te cambian 
       function saveNotificaciones() {
         const data = {
           matches: document.getElementById("notifMatches").checked,
+          mensajes: document.getElementById("notifMensajes").checked,
           novedades: document.getElementById("notifNovedades").checked,
         };
         if (typeof window._db_saveNotificaciones === "function")
@@ -5439,6 +5458,8 @@ Me gusta la música en vivo, los viajes con mochila y los libros que te cambian 
             const n = d.notificaciones;
             if (n.matches !== undefined)
               document.getElementById("notifMatches").checked = n.matches;
+            if (n.mensajes !== undefined)
+              document.getElementById("notifMensajes").checked = n.mensajes;
             if (n.novedades !== undefined)
               document.getElementById("notifNovedades").checked = n.novedades;
           }

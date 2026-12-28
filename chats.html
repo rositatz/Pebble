@@ -2187,16 +2187,17 @@
           <div class="tut-mock-sim" aria-hidden="true">
             <div>
               <div class="tut-mock-sim-title">Simulación entre gemelos</div>
-              <div class="tut-mock-sim-sub">Antes de que se conocieran</div>
+              <div class="tut-mock-sim-sub">Así hablaron ellos dos</div>
             </div>
             <span class="tut-mock-sim-badge">Privado</span>
           </div>
           <div class="tut-title">La simulación</div>
           <div class="tut-text">
-            Antes del match, sus gemelos ya habían simulado una charla para
-            estimar si iban a conectar. Tocá
+            Sus gemelos también hablan entre ellos, para ver si ustedes
+            pueden conectar. Si se eligieron en el perfil del día, la
+            simulación aparece unos minutos después del match. Tocá
             <strong style="color: var(--orange)">"Ver simulación"</strong>,
-            arriba de los mensajes en modo Gemelo, para volver a leerla.
+            arriba de los mensajes en modo Gemelo, para leerla.
           </div>
         </div>
 
@@ -2446,7 +2447,7 @@
           <div class="sim-nav-title" id="simNavTitle">
             Simulación entre gemelos
           </div>
-          <div class="sim-nav-sub">Antes de que se conocieran</div>
+          <div class="sim-nav-sub">Así hablaron ellos dos</div>
         </div>
         <span class="sim-badge">Privado</span>
       </div>
@@ -2609,6 +2610,20 @@
           window._db_marcarLeido(id);
         }
       }
+
+      // Lo que llega con el chat a la vista cuenta como leído: de esto depende
+      // que no salga el mail de "te mandaron un mensaje".
+      function marcarLoQueEstoyViendo() {
+        const p = curPerson && people[curPerson];
+        if (!p || curMode !== "real" || document.hidden || !p.real.unread) return;
+        p.real.unread = 0;
+        if (typeof window._db_marcarLeido === "function") window._db_marcarLeido(curPerson);
+      }
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden || !curPerson) return;
+        marcarLoQueEstoyViendo();
+        refreshListItem(curPerson);
+      });
 
       // ── TUTORIAL DE BIENVENIDA A CHATS ──
       let chatTutPaso = 1;
@@ -2875,7 +2890,7 @@
       </div>
       <div class="sim-teaser-text">
         <div class="sim-teaser-title">Tu gemelo y el de ${esc(p.name)} ya se conocieron</div>
-        <div class="sim-teaser-sub">Ver la conversación que tuvieron antes de que ustedes se conectaran</div>
+        <div class="sim-teaser-sub">Mirá la conversación que tuvieron</div>
       </div>
       <div class="sim-teaser-arrow"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div>`;
           con.appendChild(card);
@@ -3445,7 +3460,7 @@
         let html = `<div class="sim-intro">
     <div class="sim-intro-label">¿Qué es esto?</div>
     <div class="sim-intro-text">
-      Antes de conectarte con ${esc(p.name)}, los gemelos digitales de ambos exploraron su compatibilidad de forma autónoma en varios escenarios distintos. Estas son esas conversaciones — privadas, tuyas, generadas solo para vos.
+      Tu gemelo y el de ${esc(p.name)} hablaron por su cuenta para ver qué tan compatibles son. Estas son sus conversaciones, y solo las pueden leer ustedes dos.
     </div>
   </div>`;
 
@@ -4014,7 +4029,9 @@
               // frescos de este snapshot -- así, si es un mensaje nuevo de
               // la otra cuenta, aparece solo sin recargar la página.
               if (curPerson && people[curPerson]) {
+                updateModeBar();
                 renderMessages();
+                marcarLoQueEstoyViendo();
                 refreshListItem(curPerson);
               }
 
