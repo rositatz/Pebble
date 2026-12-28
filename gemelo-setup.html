@@ -3061,6 +3061,19 @@
         autoguardarEtapaActual();
       }
 
+      // Sin haber podido leer lo guardado no se toca: marcaría incompleto a quien ya terminó.
+      let _lecturaOk = false,
+        _figuraCompleto = false;
+      function avanceGemelo() {
+        if (stageData.completed) return { gemelo_progreso: 100, gemelo_etapa_actual: TOTAL };
+        if (!_lecturaOk || _figuraCompleto) return {};
+        return {
+          gemelo_completado: false,
+          gemelo_progreso: Math.min(99, calcularProgreso()),
+          gemelo_etapa_actual: currentStage,
+        };
+      }
+
       // Lo leen perfil.html (carteles) y el resto de la app.
       async function guardarEstadoCuestionario() {
         if (!uid) return;
@@ -3071,12 +3084,14 @@
           faltanOpcionales: f.opc.length,
           completo: f.obl.length === 0,
         };
-        const clave = JSON.stringify(estado);
+        const cambios = { cuestionario: estado, ...avanceGemelo() };
+        const clave = JSON.stringify(cambios);
         if (clave === _ultimoEstadoCuestionario) return;
         _ultimoEstadoCuestionario = clave;
         try {
-          await setDoc(doc(db, "usuarios", uid), { cuestionario: estado }, { merge: true });
+          await setDoc(doc(db, "usuarios", uid), cambios, { merge: true });
         } catch (e) {
+          _ultimoEstadoCuestionario = null;
           console.error(e);
         }
       }
@@ -3804,18 +3819,6 @@
             console.error("Error regenerando gemelo/perfil al salir:", e);
           }
         }
-        // Editar y salir no deja como incompleto a quien ya tenía gemelo.
-        if (uid && !stageData.completed) {
-          try {
-            await updateDoc(doc(db, "usuarios", uid), {
-              gemelo_completado: false,
-              gemelo_progreso: calcularProgreso(),
-              gemelo_etapa_actual: currentStage,
-            });
-          } catch (e) {
-            console.error(e);
-          }
-        }
         window.location.href = "perfil.html";
       };
       window.addEventListener("popstate", (e) => {
@@ -4090,10 +4093,13 @@
         uid = user.uid;
 
         let interesesPerfil = null;
+        let leyoCuenta = false;
         try {
           const snap = await getDoc(doc(db, "usuarios", uid));
+          leyoCuenta = true;
           if (snap.exists()) {
             const d = snap.data();
+            _figuraCompleto = d.gemelo_completado === true;
             // Default "premium": fase de piloto sin cobrar.
             userPlan = d.plan || "premium";
             if (userPlan === "premium") document.body.classList.add("is-premium");
@@ -4111,6 +4117,7 @@
             const d = snap.data();
             for (const k in d) stageData[k] = d[k];
           }
+          _lecturaOk = leyoCuenta;
         } catch (e) {}
         repoblarFormulario(interesesPerfil);
         if (stageData.completed && stageData.form_version !== 4) {

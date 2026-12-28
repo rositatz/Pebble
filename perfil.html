@@ -5487,7 +5487,7 @@ Me gusta la música en vivo, los viajes con mochila y los libros que te cambian 
           }
 
           // Gemelo progress banner
-          if (d.gemelo_completado === false && d.gemelo_progreso) {
+          if (!d.gemelo_completado && d.gemelo_progreso) {
             const pct = d.gemelo_progreso;
             const etapa = d.gemelo_etapa_actual || 1;
             document.getElementById("gemeloBanner").style.display = "block";

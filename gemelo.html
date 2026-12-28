@@ -2221,7 +2221,7 @@
             });
             matches = reales;
             const n = reales.length;
-            const estado = `Activo · ${n} conversación${n === 1 ? "" : "es"} abierta${n === 1 ? "" : "s"}`;
+            const estado = `Activo · ${n} conversaci${n === 1 ? "ón" : "ones"} abierta${n === 1 ? "" : "s"}`;
             $("navTwinStatus").textContent = estado;
             $("heroEstado").textContent = estado;
             renderGemelos();
