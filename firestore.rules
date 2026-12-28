@@ -9,21 +9,32 @@ service cloud.firestore {
       return a < b ? a + '_' + b : b + '_' + a;
     }
 
+    // Solo cuenta como match si superó el mínimo o si lo aceptaron los dos.
+    function esMatch(c) {
+      return (c.get('supera_umbral', false) == true || c.get('match_confirmado', false) == true) &&
+        c.get('match_eliminado', false) != true &&
+        c.get('bloqueado', false) != true;
+    }
+
+    // La ubicación no puede vivir en este doc: lo leen los matches.
+    function noTocaUbicacion() {
+      return resource == null
+        ? !('ubicacion' in request.resource.data)
+        : !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ubicacion']);
+    }
+
     // Cuenta del usuario: perfil básico, chats guardados, plan, etc.
     // (todo lo que ya escriben home.html, chats.html, perfil.html, pago.html...)
     match /usuarios/{uid} {
-      allow write: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid && noTocaUbicacion();
+      allow delete: if request.auth != null && request.auth.uid == uid;
 
-      // El dueño siempre puede leer el suyo. Además, alguien con quien ya
-      // tiene una conexión (match.html necesita nombre/foto/edad/ciudad/bio
-      // del otro para armar la tarjeta) puede leerlo también -- una vez
-      // "conectados" el perfil se vuelve visible entre ellos, es la misma
-      // idea de revelado progresivo que ya tiene perfil.html.
+      // El dueño siempre puede leer el suyo; los demás, solo si hay match.
       allow read: if request.auth != null && (
         request.auth.uid == uid ||
         (
           exists(/databases/$(database)/documents/conexiones/$(parId(uid, request.auth.uid))) &&
-          get(/databases/$(database)/documents/conexiones/$(parId(uid, request.auth.uid))).data.get('bloqueado', false) != true
+          esMatch(get(/databases/$(database)/documents/conexiones/$(parId(uid, request.auth.uid))).data)
         )
       );
 
@@ -65,6 +76,12 @@ service cloud.firestore {
       match /notificaciones/{notifId} {
         allow read, write: if request.auth != null && request.auth.uid == uid;
       }
+
+      // Teléfonos de las apps para push (el id del doc es el token de FCM).
+      // Aparte del doc del usuario porque ese lo pueden leer sus matches.
+      match /dispositivos/{token} {
+        allow read, write: if request.auth != null && request.auth.uid == uid;
+      }
     }
 
     // Conexión entre dos usuarios: identidad de la pareja + resultado de las
@@ -89,13 +106,9 @@ service cloud.firestore {
       allow read: if request.auth != null &&
         request.auth.uid in resource.data.participantes;
 
-      // Un usuario puede crear la conexión si todavía no existe (ej: le
-      // escribe a alguien antes de que corriera ninguna simulación) -- pero
-      // solo puede setear su identidad y el chat, nunca los campos de score
-      // (esos SIEMPRE los pone la Cloud Function, create o merge posterior).
-      allow create: if request.auth != null &&
-        request.auth.uid in request.resource.data.participantes &&
-        request.resource.data.keys().hasOnly(['usuario_1', 'usuario_2', 'participantes', 'real', 'gemelo']);
+      // Las conexiones las crea solo el backend. Si pudiera crearlas un
+      // usuario, le alcanzaría con eso para leer el perfil de cualquiera.
+      allow create: if false;
 
       // Para actualizar una conexión ya existente, un usuario de la pareja
       // solo puede tocar los campos de chat -- nunca el score, la pareja, ni
@@ -106,7 +119,7 @@ service cloud.firestore {
       // abajo, ver por qué en ese match.
       allow update: if request.auth != null &&
         request.auth.uid in resource.data.participantes &&
-        resource.data.get('bloqueado', false) != true &&
+        esMatch(resource.data) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['real', 'gemelo']);
 
       allow delete: if false;
@@ -163,10 +176,10 @@ service cloud.firestore {
 
     // Waitlist pre-registro de index.html (todavía sin cuenta creada).
     match /beta_waitlist/{emailId} {
-      allow get: if true;
-      allow list: if false;
-      allow create: if true;
-      allow update, delete: if false;
+      // Sin lectura: si no, se podría averiguar quién se anotó con su email.
+      allow read, update, delete: if false;
+      allow create: if request.resource.data.keys().hasOnly(['email', 'nombre', 'apellido', 'edad', 'fecha', 'aceptaPrivacidad']) &&
+        request.resource.data.email is string && request.resource.data.email.size() < 200;
     }
   }
 }

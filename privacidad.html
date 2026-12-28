@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pebble — Política de privacidad</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Open+Sans:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="icon" href="./images/logo_pebble_transparente.png" />
+
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --orange: #ff751f;
+        --bg: #eeedec;
+        --surf-1: #ffffff;
+        --border: rgba(0, 0, 0, 0.08);
+        --text-primary: #000000;
+        --text-secondary: #4d4d4d;
+        --text-muted: rgba(0, 0, 0, 0.5);
+        --font-display: "Bricolage Grotesque", sans-serif;
+        --font-body: "Open Sans", sans-serif;
+        --r-lg: 14px;
+      }
+      html,
+      body {
+        min-height: 100%;
+        background: var(--bg);
+        color: var(--text-primary);
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        background: var(--bg);
+        padding: 18px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--border);
+      }
+      .logo {
+        font-family: var(--font-display);
+        font-size: 1.3rem;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        text-decoration: none;
+        color: var(--text-primary);
+      }
+      .logo span {
+        color: var(--orange);
+      }
+      .back-link {
+        font-family: var(--font-body);
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        text-decoration: none;
+      }
+      .back-link:hover {
+        color: var(--orange);
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 36px 24px 80px;
+      }
+      h1 {
+        font-family: var(--font-display);
+        font-size: 1.9rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        margin-bottom: 6px;
+      }
+      .updated {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        margin-bottom: 32px;
+      }
+      section {
+        margin-bottom: 30px;
+      }
+      h2 {
+        font-family: var(--font-display);
+        font-size: 1.1rem;
+        font-weight: 700;
+        margin-bottom: 10px;
+      }
+      p,
+      li {
+        color: var(--text-secondary);
+        font-size: 0.95rem;
+      }
+      ul {
+        padding-left: 1.3em;
+        margin-top: 8px;
+      }
+      li {
+        margin-bottom: 6px;
+      }
+      strong {
+        color: var(--text-primary);
+      }
+      .callout {
+        background: var(--surf-1);
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--orange);
+        border-radius: var(--r-lg);
+        padding: 16px 18px;
+        margin: 14px 0;
+      }
+      .callout p {
+        color: var(--text-primary);
+      }
+      a {
+        color: #b84400;
+      }
+      section {
+        scroll-margin-top: 80px;
+      }
+      section p + p,
+      section ul + p,
+      .tabla + p {
+        margin-top: 10px;
+      }
+      .indice {
+        columns: 2;
+        column-gap: 28px;
+        padding: 0;
+        margin: 26px 0 34px;
+        list-style: none;
+        counter-reset: i;
+      }
+      .indice li {
+        break-inside: avoid;
+        font-size: 0.85rem;
+      }
+      .indice a {
+        color: var(--text-secondary);
+        text-decoration: none;
+      }
+      .indice a:hover {
+        color: #b84400;
+        text-decoration: underline;
+      }
+      .tabla {
+        overflow-x: auto;
+        margin: 12px 0;
+        background: var(--surf-1);
+        border: 1px solid var(--border);
+        border-radius: var(--r-lg);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.86rem;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 11px 14px;
+        border-bottom: 1px solid var(--border);
+        color: var(--text-secondary);
+      }
+      th,
+      td:first-child {
+        color: var(--text-primary);
+        font-weight: 600;
+      }
+      tr:last-child td {
+        border-bottom: none;
+      }
+      @media (max-width: 560px) {
+        .indice {
+          columns: 1;
+        }
+        thead {
+          display: none;
+        }
+        td {
+          display: block;
+          border: none;
+          padding: 0 14px 4px;
+        }
+        td:first-child {
+          padding-top: 12px;
+        }
+        td:last-child {
+          padding-bottom: 12px;
+        }
+        tr {
+          display: block;
+          border-bottom: 1px solid var(--border);
+        }
+        tr:last-child {
+          border-bottom: none;
+        }
+        td[data-t]:not(:first-child)::before {
+          content: attr(data-t) ": ";
+          font-weight: 600;
+        }
+      }
+      @media print {
+        .topbar,
+        .indice {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <a href="./home.html" class="logo">PE<span>BB</span>LE</a>
+      <a href="javascript:history.back()" class="back-link">← Volver</a>
+    </header>
+
+    <main>
+      <h1>Política de privacidad</h1>
+      <p class="updated">Vigente desde el 27 de diciembre de 2026</p>
+        <div class="callout"><p><strong>En pocas palabras.</strong> Usamos tus datos para armar tu gemelo, calcular compatibilidad y mostrarte personas. No los vendemos y no hay publicidad. Tu ubicación es opcional, aproximada, y nadie más la ve. Tu gemelo puede contar cosas que respondiste. Podés descargar tus datos o borrar todo cuando quieras.</p></div>
+      <ul class="indice">
+        <li><a href="#quien-es-responsable-de-tus-datos">1. Quién es responsable de tus datos</a></li>
+        <li><a href="#que-datos-usamos">2. Qué datos usamos</a></li>
+        <li><a href="#datos-sensibles">3. Datos sensibles</a></li>
+        <li><a href="#para-que-los-usamos">4. Para qué los usamos</a></li>
+        <li><a href="#inteligencia-artificial-y-decisiones-automaticas">5. Inteligencia artificial y decisiones automáticas</a></li>
+        <li><a href="#quien-ve-que-dentro-de-pebble">6. Quién ve qué dentro de Pebble</a></li>
+        <li><a href="#con-quien-los-compartimos-fuera-de-pebble">7. Con quién los compartimos fuera de Pebble</a></li>
+        <li><a href="#transferencia-a-otros-paises">8. Transferencia a otros países</a></li>
+        <li><a href="#conservacion">9. Cuánto tiempo los guardamos</a></li>
+        <li><a href="#como-los-cuidamos">10. Cómo los cuidamos</a></li>
+        <li><a href="#tus-derechos">11. Tus derechos</a></li>
+        <li><a href="#menores-de-edad">12. Menores de edad</a></li>
+        <li><a href="#cookies-y-almacenamiento">13. Cookies y almacenamiento</a></li>
+        <li><a href="#cambios-en-esta-politica">14. Cambios en esta política</a></li>
+      </ul>
+
+      <section id="quien-es-responsable-de-tus-datos">
+        <h2>1. Quién es responsable de tus datos</h2>
+        <p>El responsable de la base de datos es Pebble (pebble.ar), desde la República Argentina. El canal para todo lo relacionado con tus datos es <a href="mailto:pebble@pebble.ar">pebble@pebble.ar</a>. Si para ejercer un derecho necesitás la identidad completa y el domicilio legal del responsable, pedilos ahí y te los informamos.</p>
+        <p>Esta política cumple con la Ley 25.326 de Protección de los Datos Personales y su Decreto 1558/2001.</p>
+      </section>
+
+      <section id="que-datos-usamos">
+        <h2>2. Qué datos usamos</h2>
+        <div class="tabla"><table>
+          <thead><tr><th>Qué</th><th>Detalle</th><th>¿Es obligatorio?</th></tr></thead>
+          <tbody>
+            <tr><td data-t="Qué">Cuenta</td><td data-t="Detalle">Tu nombre, tu email y con qué servicio entrás (email, Google o Facebook). No vemos tu contraseña: la gestiona Google.</td><td data-t="¿Es obligatorio?">Sí</td></tr>
+            <tr><td data-t="Qué">Perfil y cuestionario</td><td data-t="Detalle">Edad, género, a quién buscás, personalidad, valores, intereses, hábitos, estudios, trabajo, si querés hijos y qué buscás en una relación.</td><td data-t="¿Es obligatorio?">Las preguntas marcadas como «Obligatoria»</td></tr>
+            <tr><td data-t="Qué">Fotos, biografía y ciudad</td><td data-t="Detalle">Lo que decidas subir.</td><td data-t="¿Es obligatorio?">No</td></tr>
+            <tr><td data-t="Qué">Ubicación</td><td data-t="Detalle">La de tu dispositivo, redondeada a cerca de 1 km antes de guardarla.</td><td data-t="¿Es obligatorio?">No</td></tr>
+            <tr><td data-t="Qué">Conversaciones</td><td data-t="Detalle">Las que tenés con tus matches, con tu gemelo y con los gemelos de tus matches, y las simulaciones entre gemelos.</td><td data-t="¿Es obligatorio?">Se generan con el uso</td></tr>
+            <tr><td data-t="Qué">Archivo de ChatGPT</td><td data-t="Detalle">Si lo subís, analizamos solo los mensajes que escribiste vos. El archivo no se guarda; sí el resultado.</td><td data-t="¿Es obligatorio?">No</td></tr>
+            <tr><td data-t="Qué">Uso y dispositivo</td><td data-t="Detalle">Fecha de tu última visita, tus elecciones en el perfil del día, preferencias de avisos, identificador del teléfono para las notificaciones y registros técnicos de errores.</td><td data-t="¿Es obligatorio?">Se generan con el uso</td></tr>
+            <tr><td data-t="Qué">Seguridad y soporte</td><td data-t="Detalle">Los reportes y bloqueos que hacés o recibís y los mensajes que nos mandás.</td><td data-t="¿Es obligatorio?">No</td></tr>
+            <tr><td data-t="Qué">Lista de espera</td><td data-t="Detalle">Nombre, apellido, email, edad, ocupación y dónde estudiás o trabajás, si completás el formulario de la web.</td><td data-t="¿Es obligatorio?">Solo si te anotás</td></tr>
+          </tbody></table></div>
+        <p>Si no das un dato obligatorio, no podemos armar tu gemelo. Si no das uno opcional, no pasa nada: a lo sumo la compatibilidad es menos precisa. Los datos falsos perjudican a los demás y pueden hacer que demos de baja la cuenta.</p>
+      </section>
+
+      <section id="datos-sensibles">
+        <h2>3. Datos sensibles</h2>
+        <p>La ley protege especialmente los datos sobre tu vida sexual, tus convicciones religiosas, filosóficas o morales, tus opiniones políticas y tu salud, y <strong>nadie puede obligarte a darlos</strong>. En Pebble son:</p>
+        <ul>
+          <li><strong>Tu orientación sexual.</strong> La necesitamos para no mostrarte personas que no buscás ni mostrarte a quien no te busca. Podés ocultarla de tu perfil.</li>
+          <li><strong>Tu religión y tu postura política.</strong> Todas esas preguntas son opcionales.</li>
+          <li><strong>Lo que cuentes sobre tus emociones, hábitos o vínculos.</strong> Algunas respuestas podrían decir algo sobre tu salud. Las más personales son opcionales y en las de texto libre vos elegís cuánto contar.</li>
+        </ul>
+        <p>Las usamos solo con tu <strong>consentimiento expreso</strong>, que te pedimos en una casilla aparte, y solo para armar tu gemelo y calcular compatibilidad. Podés retirarlo cuando quieras: borrando esas respuestas o, en el caso de la orientación, que es indispensable, borrando tu cuenta.</p>
+      </section>
+
+      <section id="para-que-los-usamos">
+        <h2>4. Para qué los usamos</h2>
+        <div class="tabla"><table>
+          <thead><tr><th>Para qué</th><th>Con qué fundamento</th></tr></thead>
+          <tbody>
+            <tr><td data-t="Para qué">Crear tu cuenta, armar tu gemelo, calcular compatibilidad, mostrarte personas y permitir que se escriban</td><td data-t="Con qué fundamento">Tu consentimiento, y porque es el servicio que nos pediste</td></tr>
+            <tr><td data-t="Para qué">Tratar tus datos sensibles</td><td data-t="Con qué fundamento">Tu consentimiento expreso, por separado</td></tr>
+            <tr><td data-t="Para qué">Que tu gemelo aprenda de tus mensajes</td><td data-t="Con qué fundamento">Tu consentimiento, opcional y apagado por defecto</td></tr>
+            <tr><td data-t="Para qué">Avisarte de matches, mensajes y propuestas</td><td data-t="Con qué fundamento">Es parte del servicio; los avisos de matches y las novedades se apagan desde tu perfil</td></tr>
+            <tr><td data-t="Para qué">Revisar reportes, prevenir abusos y proteger a las personas</td><td data-t="Con qué fundamento">El cuidado de los usuarios y nuestras obligaciones legales</td></tr>
+            <tr><td data-t="Para qué">Entender cuánto se usa cada función, con números totales</td><td data-t="Con qué fundamento">Mejorar el servicio</td></tr>
+          </tbody></table></div>
+        <p>No usamos tus datos para publicidad ni para entrenar modelos de inteligencia artificial propios o ajenos.</p>
+      </section>
+
+      <section id="inteligencia-artificial-y-decisiones-automaticas">
+        <h2>5. Inteligencia artificial y decisiones automáticas</h2>
+        <ul>
+          <li>Un modelo de IA redacta lo que dice tu gemelo, simula las conversaciones y escribe los resúmenes a partir de tus respuestas.</li>
+          <li>Un cálculo automático decide a quién te mostramos: primero los filtros básicos (género, a quién busca cada uno, edad e hijos) y después la compatibilidad.</li>
+          <li>Ese cálculo no decide por vos. Podés pasar, aceptar o pedir por email que una persona te explique un resultado o lo revise.</li>
+          <li>Si activás el aprendizaje, solo leemos los mensajes que escribiste vos, nunca los de la otra persona. Al apagarlo dejamos de leerlos; si querés que también borremos lo aprendido, pedilo por email.</li>
+        </ul>
+      </section>
+
+      <section id="quien-ve-que-dentro-de-pebble">
+        <h2>6. Quién ve qué dentro de Pebble</h2>
+        <ul>
+          <li><strong>Tus matches</strong> ven tu nombre, edad, ciudad, fotos, biografía, intereses, género, tu orientación si no la ocultaste, y en qué se parecen y en qué no.</li>
+          <li><strong>Quien te recibe como perfil del día</strong> ve primero algunos datos y después esa misma información, aunque todavía no sean match. Si le interesás, vos ves la suya.</li>
+          <li><strong>Tu gemelo puede contar lo que respondiste</strong>, incluidas tu religión, tu postura política o cómo sos en una relación, cuando conversa con tus matches o con los gemelos de otras personas. Si no querés que se sepa, no lo respondas.</li>
+          <li><strong>Nadie ve</strong> tu email, tu ubicación, el archivo de ChatGPT, tus conversaciones con tu gemelo ni las que tenés con el gemelo de un match.</li>
+        </ul>
+        <p>Si pausás tu cuenta, no les aparecés a personas nuevas. Si bloqueás a alguien, dejan de verse.</p>
+      </section>
+
+      <section id="con-quien-los-compartimos-fuera-de-pebble">
+        <h2>7. Con quién los compartimos fuera de Pebble</h2>
+        <p>Trabajamos con empresas que nos prestan servicios y solo reciben lo que necesitan para hacerlo:</p>
+        <div class="tabla"><table>
+          <thead><tr><th>Empresa</th><th>Para qué</th><th>Dónde</th></tr></thead>
+          <tbody>
+            <tr><td data-t="Empresa">Google (Firebase y Google Cloud)</td><td data-t="Para qué">Cuentas, base de datos, servidores y notificaciones</td><td data-t="Dónde">Estados Unidos</td></tr>
+            <tr><td data-t="Empresa">Amazon Web Services (Bedrock)</td><td data-t="Para qué">Los modelos de IA. Según sus condiciones, no usa lo que enviamos para entrenar modelos ni se lo entrega a quien los creó</td><td data-t="Dónde">Estados Unidos</td></tr>
+            <tr><td data-t="Empresa">OpenAI</td><td data-t="Para qué">Proveedor de IA alternativo: hoy no está activo, pero pudo procesar datos en etapas anteriores y podríamos volver a usarlo</td><td data-t="Dónde">Estados Unidos</td></tr>
+            <tr><td data-t="Empresa">Resend y Google (Gmail)</td><td data-t="Para qué">Envío de emails</td><td data-t="Dónde">Estados Unidos</td></tr>
+            <tr><td data-t="Empresa">Vercel</td><td data-t="Para qué">Alojamiento de la web</td><td data-t="Dónde">Estados Unidos y otros países</td></tr>
+            <tr><td data-t="Empresa">Formspree</td><td data-t="Para qué">Formulario de la lista de espera</td><td data-t="Dónde">Estados Unidos</td></tr>
+            <tr><td data-t="Empresa">Google o Facebook</td><td data-t="Para qué">Solo si elegís entrar con esas cuentas</td><td data-t="Dónde">Estados Unidos</td></tr>
+            <tr><td data-t="Empresa">Google Fonts y jsDelivr</td><td data-t="Para qué">Tipografías y conversión de fotos de iPhone: reciben la dirección IP de tu dispositivo</td><td data-t="Dónde">Estados Unidos y otros países</td></tr>
+          </tbody></table></div>
+        <p><strong>No vendemos ni alquilamos tus datos.</strong> Podemos entregarlos a la justicia o a una autoridad cuando la ley nos obligue, o para proteger a alguien en peligro.</p>
+        <p>El equipo de Pebble no lee tus conversaciones por rutina. Puede revisar las que tuviste con una persona si alguno de los dos la reporta, si nos pedís ayuda con un problema técnico o si lo ordena una autoridad.</p>
+      </section>
+
+      <section id="transferencia-a-otros-paises">
+        <h2>8. Transferencia a otros países</h2>
+        <p>Los datos se guardan fuera de la Argentina, sobre todo en Estados Unidos, un país que la Agencia de Acceso a la Información Pública no incluye entre los que tienen un nivel de protección adecuado. Por eso te pedimos tu <strong>consentimiento expreso</strong> para esa transferencia, según el artículo 12 de la Ley 25.326 y de su Decreto 1558/2001. Sin ese consentimiento no podemos prestarte el servicio, porque toda la app funciona sobre esos servidores.</p>
+      </section>
+
+      <section id="conservacion">
+        <h2>9. Cuánto tiempo los guardamos</h2>
+        <div class="tabla"><table>
+          <thead><tr><th>Qué</th><th>Cuánto</th></tr></thead>
+          <tbody>
+            <tr><td data-t="Qué">Cuenta, gemelo, conversaciones y matches</td><td data-t="Cuánto">Mientras tengas la cuenta. Al borrarla se eliminan en el momento, también para la otra persona</td></tr>
+            <tr><td data-t="Qué">Reportes que otras personas hicieron sobre vos</td><td data-t="Cuánto">Hasta 2 años desde el reporte, aunque borres la cuenta, para proteger a los demás</td></tr>
+            <tr><td data-t="Qué">Mensajes a soporte y reportes que hiciste</td><td data-t="Cuánto">Hasta 2 años, o hasta que borres tu cuenta</td></tr>
+            <tr><td data-t="Qué">Emails que intercambiamos</td><td data-t="Cuánto">El tiempo necesario para resolver la consulta y responder reclamos</td></tr>
+            <tr><td data-t="Qué">Registros técnicos del servidor</td><td data-t="Cuánto">Unos 30 días</td></tr>
+            <tr><td data-t="Qué">Lista de espera</td><td data-t="Cuánto">Hasta que borres tu cuenta o nos pidas la baja</td></tr>
+            <tr><td data-t="Qué">Archivo de ChatGPT</td><td data-t="Cuánto">No se guarda</td></tr>
+          </tbody></table></div>
+        <p>Nuestros proveedores pueden tardar unos meses en eliminar los últimos restos de sus sistemas. También conservamos lo que una ley o una orden judicial nos obligue a guardar.</p>
+      </section>
+
+      <section id="como-los-cuidamos">
+        <h2>10. Cómo los cuidamos</h2>
+        <ul>
+          <li>La información viaja cifrada y se guarda cifrada en Google Cloud.</li>
+          <li>Las reglas de la base impiden que alguien lea tu perfil si no son match. El perfil del día lo entrega el servidor, sin dar acceso a tu cuenta.</li>
+          <li>Guardamos tu ubicación aproximada, separada de lo que ven los demás.</li>
+          <li>Solo acceden las personas del equipo que lo necesitan, con obligación de confidencialidad.</li>
+        </ul>
+        <p>Ningún sistema es infalible. Si un incidente pone en riesgo tus datos, te avisamos por email apenas podamos, con qué pasó y qué conviene que hagas.</p>
+      </section>
+
+      <section id="tus-derechos">
+        <h2>11. Tus derechos</h2>
+        <ul>
+          <li><strong>Acceder:</strong> bajá una copia desde Perfil → Privacidad avanzada → Descargar mis datos, o pedila por email. Respondemos dentro de los 10 días corridos.</li>
+          <li><strong>Corregir o actualizar:</strong> desde tu perfil y tu cuestionario, o por email. Lo hacemos dentro de los 5 días hábiles.</li>
+          <li><strong>Borrar:</strong> desde Perfil → Privacidad avanzada → Eliminar mi cuenta, o por email, dentro de los 5 días hábiles.</li>
+          <li><strong>Retirar un consentimiento</strong> o <strong>dejar de recibir emails</strong>, cuando quieras.</li>
+        </ul>
+        <p>Todo es gratis. Escribí a <a href="mailto:pebble@pebble.ar">pebble@pebble.ar</a> desde el email de tu cuenta; si hace falta, vamos a comprobar que seas vos, sin pedirte más datos de los necesarios.</p>
+        <div class="callout"><p>El titular de los datos personales tiene la facultad de ejercer el derecho de acceso a los mismos en forma gratuita a intervalos no inferiores a seis meses, salvo que se acredite un interés legítimo al efecto conforme lo establecido en el artículo 14, inciso 3 de la Ley Nº 25.326.</p></div>
+        <div class="callout"><p>LA AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control de la Ley Nº 25.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.</p></div>
+        <p>Podés contactarla en <a href="https://www.argentina.gob.ar/aaip/datospersonales" target="_blank" rel="noopener">argentina.gob.ar/aaip</a>.</p>
+      </section>
+
+      <section id="menores-de-edad">
+        <h2>12. Menores de edad</h2>
+        <p>Pebble es solo para mayores de 18 años. Si creés que una cuenta es de una persona menor, reportala o escribinos: la damos de baja y borramos sus datos.</p>
+      </section>
+
+      <section id="cookies-y-almacenamiento">
+        <h2>13. Cookies y almacenamiento</h2>
+        <p>Guardamos en tu navegador lo mínimo para que la app funcione: tu sesión, tus preferencias y si ya usaste el perfil del día. No usamos cookies de publicidad ni herramientas que te sigan por otras páginas. Si borrás los datos del navegador, solo vas a tener que volver a entrar.</p>
+      </section>
+
+      <section id="cambios-en-esta-politica">
+        <h2>14. Cambios en esta política</h2>
+        <p>Si cambia algo importante, te avisamos en la app o por email al menos 15 días antes. Si cambia para qué usamos tus datos o con quién los compartimos, te volvemos a pedir el consentimiento.</p>
+      </section>
+    </main>
+  </body>
+</html>

@@ -374,7 +374,7 @@
   <body>
     <!-- Top bar -->
     <div class="topbar">
-      <a class="logo" href="./home.html">Pe<span>bb</span>le</a>
+      <a class="logo" href="./home.html">PE<span>BB</span>LE</a>
       <a
         class="skip-link"
         href="#"
@@ -382,17 +382,17 @@
           elegirGratis();
           return false;
         "
-        >Continuar gratis →</a
+        >Continuar →</a
       >
     </div>
 
     <div class="main">
       <!-- Headline -->
       <div class="headline">
-        <h1>Elegí cómo<br />usar <em>Pebble</em></h1>
+        <h1>Hoy Pebble<br />es <em>gratis</em></h1>
         <p>
-          Tu gemelo empieza a trabajar desde el primer día. Podés cambiar de
-          plan cuando quieras.
+          Durante la beta todo está incluido y no cobramos nada. Si más adelante hay
+          un plan pago, te avisamos antes y vos decidís.
         </p>
       </div>
 
@@ -400,15 +400,14 @@
       <div class="plans-stack">
         <!-- Premium (shown first — featured) -->
         <div class="plan-card premium-card">
-          <span class="recommended-badge">Recomendado</span>
+          <span class="recommended-badge">Beta</span>
           <div class="plan-header">
-            <div class="plan-name">Premium</div>
+            <div class="plan-name">Todo incluido</div>
             <div class="plan-price-row">
-              <div class="plan-price big" id="premiumPrice">$5</div>
-              <div class="plan-price-period">/mes</div>
+              <div class="plan-price big" id="premiumPrice">$0</div>
             </div>
             <div class="plan-price-note" id="premiumNote">
-              Facturado mensualmente
+              Durante la beta
             </div>
           </div>
           <div class="plan-divider"></div>
@@ -429,7 +428,7 @@
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
               </div>
-              <span class="feat-text">Matches ilimitados activos</span>
+              <span class="feat-text">Matches sin límite</span>
             </li>
             <li class="plan-feature feat-ok">
               <div class="feat-icon">
@@ -445,7 +444,7 @@
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
               </div>
-              <span class="feat-text">Afinidad detallada con razones</span>
+              <span class="feat-text">Compatibilidad explicada, con razones</span>
             </li>
             <li class="plan-feature feat-ok">
               <div class="feat-icon">
@@ -465,115 +464,28 @@
                 >Fotos desbloqueadas desde el primer match</span
               >
             </li>
-            <li class="plan-feature feat-ok">
-              <div class="feat-icon">
-                <svg viewBox="0 0 24 24">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-              </div>
-              <span class="feat-text">Mayor visibilidad en la plataforma</span>
-            </li>
           </ul>
-          <a href="./pago.html" class="plan-cta" id="premiumCta"
-            >Empezar con Premium →</a
-          >
+          <button class="plan-cta" onclick="elegirGratis()">Empezar →</button>
         </div>
 
-        <!-- Free -->
-        <div class="plan-card free-card">
-          <div class="plan-header">
-            <div class="plan-name">Gratuito</div>
-            <div class="plan-price-row">
-              <div class="plan-price big">$0</div>
-            </div>
-            <div class="plan-price-note">Para siempre</div>
-          </div>
-          <div class="plan-divider"></div>
-          <ul class="plan-features">
-            <li class="plan-feature feat-ok">
-              <div class="feat-icon">
-                <svg viewBox="0 0 24 24">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-              </div>
-              <span class="feat-text">Gemelo digital activo</span>
-            </li>
-            <li class="plan-feature feat-ok">
-              <div class="feat-icon">
-                <svg viewBox="0 0 24 24">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-              </div>
-              <span class="feat-text">10 interacciones / día</span>
-            </li>
-            <li class="plan-feature feat-ok">
-              <div class="feat-icon">
-                <svg viewBox="0 0 24 24">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-              </div>
-              <span class="feat-text">Hasta 2 matches activos</span>
-            </li>
-            <li class="plan-feature feat-no">
-              <div class="feat-icon">
-                <svg viewBox="0 0 24 24">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
-              </div>
-              <span class="feat-text">Interacciones ilimitadas</span>
-            </li>
-            <li class="plan-feature feat-no">
-              <div class="feat-icon">
-                <svg viewBox="0 0 24 24">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
-              </div>
-              <span class="feat-text">Hablar con gemelo de matches</span>
-            </li>
-            <li class="plan-feature feat-no">
-              <div class="feat-icon">
-                <svg viewBox="0 0 24 24">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
-              </div>
-              <span class="feat-text">Estadísticas avanzadas</span>
-            </li>
-          </ul>
-          <button class="plan-cta" onclick="elegirGratis()">
-            Continuar gratis
-          </button>
-        </div>
       </div>
 
       <!-- Guarantees -->
       <div class="guarantee">
         <div class="guarantee-item">
-          <svg viewBox="0 0 24 24">
-            <rect x="3" y="11" width="18" height="11" rx="2" />
-            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-          </svg>
-          Pago seguro
-        </div>
-        <div class="guarantee-item">
-          <svg viewBox="0 0 24 24">
-            <path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0" />
-            <path d="M12 8v4l3 3" />
-          </svg>
-          Cancelás cuando quieras
+          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg>
+          Sin tarjeta
         </div>
         <div class="guarantee-item">
           <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg>
-          Sin permanencia
+          Sin cobros automáticos
         </div>
       </div>
 
       <p class="plans-footer">
-        Al suscribirte aceptás los
-        <a href="./terminos.html">Términos de servicio</a> y la
-        <a href="./terminos.html#privacidad">Política de privacidad</a>.
+        Conocé los
+        <a href="./terminos.html">Términos y condiciones</a> y la
+        <a href="./privacidad.html">Política de privacidad</a>.
       </p>
     </div>
 
@@ -609,8 +521,7 @@
         // perfil.html.esPremiumActivo() exige ADEMÁS premiumHasta > ahora
         // (mismo campo que guarda pago.html tras un pago real, ahí vence a
         // los 30 días) -- acá se pone una fecha bien lejana para que no haga
-        // falta "renovarlo" mientras dure el piloto sin cobrar. El botón de
-        // pago real (pago.html) sigue funcionando igual si se vuelve a cobrar.
+        // falta "renovarlo" mientras dure el piloto sin cobrar. 
         if (currentUid) {
           try {
             const ahora = new Date();

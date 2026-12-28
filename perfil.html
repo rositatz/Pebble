@@ -3580,6 +3580,12 @@ Me gusta la música en vivo, los viajes con mochila y los libros que te cambian 
           <button class="sheet-btn-save" onclick="savePrivacidadAvanzada()">
             Guardar configuración
           </button>
+          <button class="sheet-btn-outline" id="btnDescargarDatos" style="margin-top: 10px" onclick="descargarMisDatos()">
+            Descargar mis datos
+          </button>
+          <a class="sheet-btn-outline" style="margin-top: 10px" href="./privacidad.html" target="_blank" rel="noopener">
+            Política de privacidad
+          </a>
           <button class="sheet-btn-danger" onclick="confirmarEliminarCuenta()">
             Eliminar mi cuenta
           </button>
@@ -3623,7 +3629,7 @@ Me gusta la música en vivo, los viajes con mochila y los libros que te cambian 
             </div>
             <div class="faq-item">
               <button class="faq-q" onclick="toggleFaq(this)">
-                ¿Cómo se calcula el porcentaje de afinidad?
+                ¿Cómo se calcula la compatibilidad?
                 <svg viewBox="0 0 24 24">
                   <polyline points="6 9 12 15 18 9" />
                 </svg>
@@ -3660,8 +3666,9 @@ Me gusta la música en vivo, los viajes con mochila y los libros que te cambian 
               </button>
               <div class="faq-a">
                 Podés eliminar tu cuenta y todos tus datos desde Privacidad
-                avanzada: se borran al momento y no se pueden recuperar. Si
-                necesitás ayuda, escribinos a soporte.
+                avanzada: se borran al momento y no se pueden recuperar. Solo
+                conservamos por un tiempo los reportes que otras personas hayan
+                hecho. Antes podés descargar una copia desde el mismo lugar.
               </div>
             </div>
           </div>
@@ -3674,7 +3681,7 @@ Me gusta la música en vivo, los viajes con mochila y los libros que te cambian 
             Escribinos a soporte
           </button>
           <p class="sheet-version">
-            Pebble v0.9.1 — Beta privada · pebbleapp.co
+            <a href="./terminos.html" style="color: inherit">Términos</a> · <a href="./privacidad.html" style="color: inherit">Privacidad</a> · pebble.ar
           </p>
         </div>
       </div>
@@ -3714,7 +3721,7 @@ Me gusta la música en vivo, los viajes con mochila y los libros que te cambian 
         <div class="sheet-handle"></div>
         <div class="sheet-header" style="justify-content: center">
           <h3 class="sheet-title" style="text-transform: uppercase">
-            Términos y condiciones
+            Aprendizaje de tu gemelo
           </h3>
         </div>
         <div class="sheet-body">
@@ -3735,7 +3742,7 @@ Me gusta la música en vivo, los viajes con mochila y los libros que te cambian 
                   !this.checked
               "
             />
-            He leído y acepto
+            Acepto que lea los mensajes que escribo yo
           </label>
           <div class="twin-consent-actions">
             <button
@@ -4640,6 +4647,29 @@ Me gusta la música en vivo, los viajes con mochila y los libros que te cambian 
         }
         closeSheet("sheetPriv");
         showToast("Configuración guardada ✓");
+      }
+
+      async function descargarMisDatos() {
+        const btn = document.getElementById("btnDescargarDatos");
+        btn.disabled = true;
+        btn.textContent = "Preparando…";
+        try {
+          const datos = await window._juntarMisDatos();
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(
+            new Blob([JSON.stringify(datos, null, 2)], { type: "application/json" }),
+          );
+          a.download = "mis-datos-pebble.json";
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+          showToast("Descarga lista ✓");
+        } catch (e) {
+          console.error("descargarMisDatos:", e);
+          showToast("No se pudo descargar. Probá de nuevo.");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Descargar mis datos";
+        }
       }
 
       // Pide confirmación (doble, porque es irreversible) antes de borrar la
@@ -5613,6 +5643,55 @@ Me gusta la música en vivo, los viajes con mochila y los libros que te cambian 
         window.location.href = "./index.html";
       };
 
+      // Derecho de acceso (Ley 25.326, art. 14). De las conversaciones van solo
+      // los mensajes propios: los otros son datos de otra persona.
+      window._juntarMisDatos = async () => {
+        const user = auth.currentUser;
+        const yo = user.uid;
+        const limpio = (v) =>
+          v && typeof v.toDate === "function"
+            ? v.toDate().toISOString()
+            : Array.isArray(v)
+              ? v.map(limpio)
+              : v && typeof v === "object"
+                ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, limpio(x)]))
+                : v;
+        const uno = async (...ruta) => {
+          const s = await getDoc(doc(db, ...ruta));
+          return s.exists() ? s.data() : null;
+        };
+        const varios = async (...ruta) =>
+          (await getDocs(collection(db, ...ruta))).docs.map((d) => ({ id: d.id, ...d.data() }));
+        const conexiones = await getDocs(
+          query(collection(db, "conexiones"), where("participantes", "array-contains", yo)),
+        );
+        const matches = [];
+        for (const d of conexiones.docs) {
+          const c = d.data();
+          if (!(c.supera_umbral || c.match_confirmado) || c.match_eliminado) continue;
+          const otro = c.usuario_1?.uid === yo ? c.usuario_2 : c.usuario_1;
+          const gemelo = await uno("conexiones", d.id, "gemeloPrivado", yo);
+          matches.push({
+            con: otro?.nombre || "",
+            compatibilidad: c.ultimo_score ?? null,
+            desde: c.creado ?? null,
+            misMensajes: (c.real?.msgs || []).filter((m) => m.from === yo),
+            miConversacionConSuGemelo: gemelo?.msgs || [],
+          });
+        }
+        return limpio({
+          generado: new Date().toISOString(),
+          cuenta: { email: user.email, nombre: user.displayName, creada: user.metadata.creationTime },
+          perfil: await uno("usuarios", yo),
+          cuestionario: await uno("usuarios", yo, "gemelo_setup", "data"),
+          gemelo: await uno("usuarios", yo, "gemelo", "perfil"),
+          conversacionesConMiGemelo: await varios("usuarios", yo, "chats"),
+          notificaciones: await varios("usuarios", yo, "notificaciones"),
+          simulacionesPedidas: await varios("usuarios", yo, "simulaciones_pedidas"),
+          matches,
+        });
+      };
+
       // Guardar el array de fotos (ya comprimidas a data URL) en Firestore
       window._db_saveFotos = async (fotos) => {
         if (!uid) return;
@@ -5720,5 +5799,6 @@ Me gusta la música en vivo, los viajes con mochila y los libros que te cambian 
     </script>
     <script src="./perfil-del-dia.js"></script>
     <script type="module" src="./perfil-del-dia-conexion.js"></script>
+    <script type="module" src="./consentimiento.js"></script>
   </body>
 </html>

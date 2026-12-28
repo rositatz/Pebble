@@ -1422,6 +1422,37 @@
       .footer-logo .rest {
         color: var(--cream);
       }
+      .footer-legal {
+        justify-content: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+      }
+      .footer-legal a {
+        font-family: var(--font-body);
+        font-size: 0.78rem;
+        color: rgba(238, 237, 236, 0.8);
+      }
+      .form-consent {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        font-family: var(--font-body);
+        font-size: 0.8rem;
+        line-height: 1.5;
+        color: rgba(238, 237, 236, 0.8);
+        cursor: pointer;
+      }
+      .form-consent input {
+        width: 18px;
+        height: 18px;
+        margin-top: 1px;
+        flex: none;
+        accent-color: var(--orange);
+      }
+      .form-consent a {
+        color: var(--orange);
+      }
       .footer-tagline {
         font-family: var(--font-serif);
         font-size: 1rem;
@@ -2102,10 +2133,10 @@
         <div class="plans-grid">
           <!-- FREE -->
           <div class="plan-card reveal">
-            <span class="plan-badge">Gratis</span>
-            <div class="plan-name">Free</div>
+            <span class="plan-badge">Hoy</span>
+            <div class="plan-name">Beta</div>
             <div class="plan-price">$0</div>
-            <div class="plan-price-sub">Para siempre</div>
+            <div class="plan-price-sub">Durante la beta, todo incluido</div>
             <div class="plan-divider"></div>
             <div class="plan-items">
               <div class="plan-item included">
@@ -2114,7 +2145,7 @@
               </div>
               <div class="plan-item included">
                 <span class="plan-item-icon">✓</span
-                ><span>Interacciones diarias limitadas</span>
+                ><span>Un perfil nuevo por día</span>
               </div>
               <div class="plan-item included">
                 <span class="plan-item-icon">✓</span
@@ -2122,32 +2153,16 @@
               </div>
               <div class="plan-item included">
                 <span class="plan-item-icon">✓</span
-                ><span>Acceso al score de compatibilidad</span>
-              </div>
-              <div class="plan-item excluded">
-                <span class="plan-item-icon">—</span
-                ><span>Interacciones limitadas</span>
-              </div>
-              <div class="plan-item excluded">
-                <span class="plan-item-icon">—</span
-                ><span>Menor visibilidad en el feed</span>
-              </div>
-              <div class="plan-item excluded">
-                <span class="plan-item-icon">—</span
-                ><span>Personalización superficial del gemelo</span>
-              </div>
-              <div class="plan-item excluded">
-                <span class="plan-item-icon">—</span
-                ><span>Simulaciones de escenarios limitadas</span>
+                ><span>Compatibilidad explicada</span>
               </div>
             </div>
           </div>
           <!-- PREMIUM -->
           <div class="plan-card premium reveal" style="transition-delay: 0.15s">
-            <span class="plan-badge">Recomendado</span>
+            <span class="plan-badge">Más adelante</span>
             <div class="plan-name">Premium</div>
-            <div class="plan-price">$5</div>
-            <div class="plan-price-sub">por mes · cancelá cuando quieras</div>
+            <div class="plan-price">Próximamente</div>
+            <div class="plan-price-sub">Todavía no está a la venta. Te avisamos antes.</div>
             <div class="plan-divider"></div>
             <div class="plan-items">
               <div class="plan-item included">
@@ -2368,6 +2383,15 @@
                 turno.
               </p>
             </div>
+            <label class="form-consent">
+              <input type="checkbox" id="f-consent" name="acepta_privacidad" value="si" required />
+              <span
+                >Tengo 18 años o más y acepto que Pebble guarde estos datos,
+                también fuera de la Argentina, para avisarme de la beta. Podés
+                pedir que los borremos cuando quieras.
+                <a href="./privacidad.html" target="_blank" rel="noopener">Política de privacidad</a></span
+              >
+            </label>
             <button type="submit" class="btn-submit">
               Quiero estar en la beta →
             </button>
@@ -2408,6 +2432,11 @@
         ><span class="rest">LE</span></a
       >
       <span class="footer-tagline">Ya se conocieron. Todavía no lo saben.</span>
+      <div class="footer-legal">
+        <a href="./terminos.html">Términos y condiciones</a>
+        <a href="./privacidad.html">Política de privacidad</a>
+        <a href="mailto:pebble@pebble.ar">pebble@pebble.ar</a>
+      </div>
     </footer>
 
     <script>
@@ -2444,7 +2473,6 @@
       import {
         getFirestore,
         doc,
-        getDoc,
         setDoc,
       } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -2492,6 +2520,7 @@
         }
       });
 
+      let emailGuardado = null;
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
         const btn = form.querySelector(".btn-submit");
@@ -2505,47 +2534,41 @@
         btn.textContent = "Verificando...";
         btn.disabled = true;
 
-        // — Chequeo duplicado en Firestore —
-        try {
-          const snap = await getDoc(doc(db, "beta_waitlist", emailId));
-          if (snap.exists()) {
-            dupMsg.style.display = "block";
-            btn.textContent = "Quiero estar en la beta →";
-            btn.disabled = false;
-            return;
+        dupMsg.style.display = "none";
+
+        // Las reglas no dejan leer la lista ni pisar un email ya anotado: si
+        // rechazan la escritura es porque ese email ya está.
+        if (emailGuardado !== emailId) {
+          try {
+            await setDoc(doc(db, "beta_waitlist", emailId), {
+              email,
+              nombre: document.getElementById("f-name").value.trim(),
+              apellido: document.getElementById("f-last").value.trim(),
+              edad: document.getElementById("f-age").value,
+              fecha: new Date().toISOString(),
+              aceptaPrivacidad: true,
+            });
+            emailGuardado = emailId;
+          } catch (err) {
+            if (err.code === "permission-denied") {
+              dupMsg.style.display = "block";
+              btn.textContent = "Quiero estar en la beta →";
+              btn.disabled = false;
+              return;
+            }
+            console.warn("No se pudo guardar en Firestore:", err);
           }
-        } catch (err) {
-          console.warn("Firestore check falló, continuando:", err);
         }
 
-        dupMsg.style.display = "none";
         btn.textContent = "Enviando...";
-
-        // — Envío a Formspree —
         try {
           const res = await fetch(form.action, {
             method: "POST",
             body: new FormData(form),
             headers: { Accept: "application/json" },
           });
-          if (res.ok) {
-            // Guardar email en Firestore para futuras verificaciones
-            try {
-              await setDoc(doc(db, "beta_waitlist", emailId), {
-                email,
-                nombre: document.getElementById("f-name").value.trim(),
-                apellido: document.getElementById("f-last").value.trim(),
-                edad: document.getElementById("f-age").value,
-                fecha: new Date().toISOString(),
-              });
-            } catch (err) {
-              console.warn("No se pudo guardar en Firestore:", err);
-            }
-            mostrarExito();
-          } else {
-            btn.textContent = "Error — intentá de nuevo";
-            btn.disabled = false;
-          }
+          if (!res.ok) throw new Error(res.status);
+          mostrarExito();
         } catch {
           btn.textContent = "Error — intentá de nuevo";
           btn.disabled = false;

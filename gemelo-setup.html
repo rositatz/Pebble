@@ -2122,9 +2122,9 @@
 
         <div class="sec">
           <div class="sec-title">🗳️ Creencias y política</div>
-          <p class="help" style="margin-bottom: 18px">Son datos sensibles: en todas podés elegir «Prefiero no decir».</p>
-          <div class="q" data-obl="1">
-            <div class="ql"><span>¿Qué tan importante es para vos compartir postura política con tu pareja?</span><span class="qtag obl">Obligatoria</span></div>
+          <p class="help" style="margin-bottom: 18px">Son datos sensibles y ninguna es obligatoria. Lo que contestes lo usa tu gemelo, que puede mencionarlo al hablar con otras personas.</p>
+          <div class="q">
+            <div class="ql"><span>¿Qué tan importante es para vos compartir postura política con tu pareja?</span><span class="qtag opc">Opcional</span></div>
             <div class="pills" data-field="politicaImportancia">
               <button class="pill" onclick="selPill(this)">Muy importante</button>
               <button class="pill" onclick="selPill(this)">Algo importante</button>
@@ -2132,8 +2132,8 @@
               <button class="pill" onclick="selPill(this)">Prefiero no decir</button>
             </div>
           </div>
-          <div class="q" data-obl="1">
-            <div class="ql"><span>¿Qué lugar ocupa la religión o la espiritualidad en tu vida?</span><span class="qtag obl">Obligatoria</span></div>
+          <div class="q">
+            <div class="ql"><span>¿Qué lugar ocupa la religión o la espiritualidad en tu vida?</span><span class="qtag opc">Opcional</span></div>
             <div class="pills" data-field="religionImportancia">
               <button class="pill" onclick="selPill(this)">Muy importante</button>
               <button class="pill" onclick="selPill(this)">Algo importante</button>
@@ -2184,7 +2184,7 @@
 
         <div class="sec">
           <div class="sec-title">💎 Valores</div>
-          <p class="scale-intro">¿Qué tan importante es cada una para tu vida?</p>
+          <p class="scale-intro">¿Qué tan importante es cada uno de estos valores en tu vida?</p>
           <p class="scale-legend">1 = Nada importante · 5 = Muy importante</p>
           <div class="scale-block">
             <div class="q srow" data-obl="1">
@@ -2236,7 +2236,7 @@
               <div class="scale" data-field="valSalud"><button class="sbtn" data-v="1" onclick="selScale(this)">1</button><button class="sbtn" data-v="2" onclick="selScale(this)">2</button><button class="sbtn" data-v="3" onclick="selScale(this)">3</button><button class="sbtn" data-v="4" onclick="selScale(this)">4</button><button class="sbtn" data-v="5" onclick="selScale(this)">5</button></div>
             </div>
             <div class="q srow">
-              <div class="ql"><span>Tradición</span><span class="qtag opc">Opcional</span></div>
+              <div class="ql"><span>Tradiciones y costumbres <span class="qnote">(fiestas, rituales, cómo te criaron)</span></span><span class="qtag opc">Opcional</span></div>
               <div class="scale" data-field="valTradicion"><button class="sbtn" data-v="1" onclick="selScale(this)">1</button><button class="sbtn" data-v="2" onclick="selScale(this)">2</button><button class="sbtn" data-v="3" onclick="selScale(this)">3</button><button class="sbtn" data-v="4" onclick="selScale(this)">4</button><button class="sbtn" data-v="5" onclick="selScale(this)">5</button></div>
             </div>
             <div class="q srow">
@@ -3201,8 +3201,8 @@
         status.textContent = "Buscando tu ubicación...";
         navigator.geolocation.getCurrentPosition(
           async (pos) => {
-            const lat = pos.coords.latitude;
-            const lng = pos.coords.longitude;
+            const lat = Math.round(pos.coords.latitude * 100) / 100;
+            const lng = Math.round(pos.coords.longitude * 100) / 100;
             document.getElementById("lat").value = lat;
             document.getElementById("lng").value = lng;
             status.textContent = "✓ Ubicación guardada";
@@ -3210,20 +3210,6 @@
             // Dispara el autoguardado de la etapa: sin esto, la ubicación solo
             // quedaba en la etapa 1 si después tocaban otra respuesta.
             actualizarBarraProgreso();
-            // Además de quedar en el onboarding (etapa1.lat/lng -> perfil del
-            // gemelo), se guarda directo en usuarios/{uid} para poder usarla desde
-            // otras pantallas sin depender de que el gemelo ya esté generado.
-            if (uid) {
-              try {
-                await setDoc(
-                  doc(db, "usuarios", uid),
-                  { ubicacion: { lat, lng } },
-                  { merge: true },
-                );
-              } catch (e) {
-                console.error(e);
-              }
-            }
           },
           (err) => {
             // PERMISSION_DENIED (código 1) no se puede resolver desde JS: una vez
@@ -3936,5 +3922,6 @@
         guardarEstadoCuestionario();
       });
     </script>
+    <script type="module" src="./consentimiento.js"></script>
   </body>
 </html>

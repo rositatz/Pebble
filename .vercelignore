@@ -1,0 +1,17 @@
+functions
+app
+emails
+encuestas
+Docs
+videos_instagram
+video_reel
+.claude
+.firebaserc
+firebase.json
+firestore.rules
+firestore.indexes.json
+cuentas_sinteticas_uids.json
+prompt_gemelo_backup_*.txt
+*.md
+*.pdf
+*.mp4

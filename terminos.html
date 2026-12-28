@@ -126,6 +126,101 @@
       .callout p {
         color: var(--text-primary);
       }
+      a {
+        color: #b84400;
+      }
+      section {
+        scroll-margin-top: 80px;
+      }
+      section p + p,
+      section ul + p,
+      .tabla + p {
+        margin-top: 10px;
+      }
+      .indice {
+        columns: 2;
+        column-gap: 28px;
+        padding: 0;
+        margin: 26px 0 34px;
+        list-style: none;
+        counter-reset: i;
+      }
+      .indice li {
+        break-inside: avoid;
+        font-size: 0.85rem;
+      }
+      .indice a {
+        color: var(--text-secondary);
+        text-decoration: none;
+      }
+      .indice a:hover {
+        color: #b84400;
+        text-decoration: underline;
+      }
+      .tabla {
+        overflow-x: auto;
+        margin: 12px 0;
+        background: var(--surf-1);
+        border: 1px solid var(--border);
+        border-radius: var(--r-lg);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.86rem;
+      }
+      th,
+      td {
+        text-align: left;
+        vertical-align: top;
+        padding: 11px 14px;
+        border-bottom: 1px solid var(--border);
+        color: var(--text-secondary);
+      }
+      th,
+      td:first-child {
+        color: var(--text-primary);
+        font-weight: 600;
+      }
+      tr:last-child td {
+        border-bottom: none;
+      }
+      @media (max-width: 560px) {
+        .indice {
+          columns: 1;
+        }
+        thead {
+          display: none;
+        }
+        td {
+          display: block;
+          border: none;
+          padding: 0 14px 4px;
+        }
+        td:first-child {
+          padding-top: 12px;
+        }
+        td:last-child {
+          padding-bottom: 12px;
+        }
+        tr {
+          display: block;
+          border-bottom: 1px solid var(--border);
+        }
+        tr:last-child {
+          border-bottom: none;
+        }
+        td[data-t]:not(:first-child)::before {
+          content: attr(data-t) ": ";
+          font-weight: 600;
+        }
+      }
+      @media print {
+        .topbar,
+        .indice {
+          display: none;
+        }
+      }
     </style>
   </head>
   <body>
@@ -136,210 +231,157 @@
 
     <main>
       <h1>Términos y condiciones</h1>
-      <p class="updated">Última actualización: diciembre de 2026</p>
+      <p class="updated">Vigentes desde el 27 de diciembre de 2026</p>
+        <div class="callout"><p><strong>En pocas palabras.</strong> Pebble es para mayores de 18 años y hoy es gratis. Tu gemelo es una inteligencia artificial, no una persona, y los porcentajes son estimaciones. Vos elegís siempre con quién hablar. No verificamos la identidad ni los antecedentes de nadie, así que cuidate como con cualquier desconocido. Podés borrar tu cuenta cuando quieras. Este resumen te orienta, pero lo que vale es el texto completo.</p></div>
+      <ul class="indice">
+        <li><a href="#que-es-este-acuerdo">1. Qué es este acuerdo</a></li>
+        <li><a href="#quien-puede-usar-pebble">2. Quién puede usar Pebble</a></li>
+        <li><a href="#como-funciona-pebble">3. Cómo funciona Pebble</a></li>
+        <li><a href="#que-es-inteligencia-artificial-y-que-no">4. Qué es inteligencia artificial y qué no</a></li>
+        <li><a href="#tu-seguridad">5. Tu seguridad</a></li>
+        <li><a href="#que-no-se-puede-hacer">6. Qué no se puede hacer</a></li>
+        <li><a href="#reportes-medidas-y-como-apelar">7. Reportes, medidas y cómo apelar</a></li>
+        <li><a href="#tu-contenido">8. Tu contenido</a></li>
+        <li><a href="#la-marca-y-la-app">9. La marca y la app</a></li>
+        <li><a href="#precio">10. Precio</a></li>
+        <li><a href="#hasta-donde-llega-nuestra-responsabilidad">11. Hasta dónde llega nuestra responsabilidad</a></li>
+        <li><a href="#como-termina-este-acuerdo">12. Cómo termina este acuerdo</a></li>
+        <li><a href="#cambios-en-estos-terminos">13. Cambios en estos términos</a></li>
+        <li><a href="#ley-aplicable-y-reclamos">14. Ley aplicable y reclamos</a></li>
+        <li><a href="#contacto">15. Contacto</a></li>
+      </ul>
 
-      <section>
-        <h2>1. Qué es Pebble</h2>
-        <p>
-          Pebble es una aplicación de citas que utiliza inteligencia
-          artificial para generar un <strong>"gemelo"</strong>: una
-          representación conversacional basada en las respuestas que das
-          durante el onboarding. Antes de que dos personas se conecten
-          directamente, sus gemelos simulan una conversación entre sí para
-          estimar qué tan compatibles podrían ser.
-        </p>
+      <section id="que-es-este-acuerdo">
+        <h2>1. Qué es este acuerdo</h2>
+        <p>Estos términos son el contrato entre vos y Pebble (pebble.ar) para usar la web y las aplicaciones de Pebble. Los aceptás de forma expresa, marcando una casilla al crear tu cuenta. Navegar por la web no significa que los aceptes.</p>
+        <p>La <a href="./privacidad.html">Política de privacidad</a> explica qué hacemos con tus datos y se acepta por separado. Si algo de estos textos no se entiende o admite dos lecturas, vale la que más te favorezca.</p>
       </section>
 
-      <section>
-        <div class="callout">
-          <p>
-            <strong>Importante:</strong> cuando ves una conversación marcada
-            como "gemelo de [nombre]", no estás hablando con esa persona real
-            — es una IA que intenta representar su forma de ser a partir de
-            sus respuestas. Solo cuando aparece un match real y entrás al
-            chat directo estás hablando con la persona de verdad.
-          </p>
-        </div>
-      </section>
-
-      <section>
+      <section id="quien-puede-usar-pebble">
         <h2>2. Quién puede usar Pebble</h2>
         <ul>
-          <li>Tenés que tener 18 años o más para crear una cuenta.</li>
-          <li>
-            La información que cargues en el onboarding tiene que ser real —
-            no se permite crear perfiles con datos falsos, de otra persona,
-            o suplantando una identidad.
-          </li>
-          <li>
-            Una persona no puede tener más de una cuenta activa al mismo
-            tiempo.
-          </li>
+          <li>Tenés que tener <strong>18 años o más</strong>. Si detectamos la cuenta de una persona menor, la damos de baja y borramos sus datos.</li>
+          <li>Los datos que cargues tienen que ser verdaderos y tuyos. No podés hacerte pasar por otra persona.</li>
+          <li>Podés tener una sola cuenta, para uso personal y no comercial.</li>
+          <li>No podés usar Pebble si te condenaron por delitos contra la integridad sexual, violencia de género, trata de personas o delitos contra menores, ni si una medida judicial te impide tener contacto con otras personas usuarias.</li>
+          <li>Cuidá tu contraseña y avisanos si creés que alguien entró a tu cuenta.</li>
         </ul>
       </section>
 
-      <section>
-        <h2>3. Cómo funciona el gemelo</h2>
+      <section id="como-funciona-pebble">
+        <h2>3. Cómo funciona Pebble</h2>
         <ul>
-          <li>
-            El gemelo se construye a partir de tus respuestas del onboarding
-            y, con tu consentimiento, puede aprender de tus conversaciones
-            reales dentro de la app para representarte mejor con el tiempo.
-          </li>
-          <li>
-            El gemelo puede cometer errores, malinterpretar algo, o generar
-            una respuesta que no coincide exactamente con lo que dirías en
-            esa situación puntual. Es una aproximación, no una copia exacta
-            de tu forma de pensar.
-          </li>
-          <li>
-            El porcentaje de compatibilidad que te mostramos es una
-            estimación calculada por el sistema a partir de tus respuestas y
-            de la conversación simulada — no es una garantía de que la
-            relación vaya a funcionar en la vida real.
-          </li>
-          <li>
-            <strong>Perfil del día.</strong> Una vez por día podés ver el
-            perfil de una persona que cumple con lo que buscás, aunque su
-            compatibilidad sea menor a la de un match. De la misma forma, tu
-            perfil (nombre, edad, ciudad, fotos, bio, intereses y la
-            compatibilidad entre ustedes) puede aparecerle a otra persona
-            antes de que haya match. Si le interesa, te avisamos y le
-            mostramos el suyo a vos: solo hay match si aceptan los dos. Si
-            pausás tu cuenta desde tu perfil, dejás de aparecer.
-          </li>
-          <li>
-            Podés pedir en cualquier momento que tu gemelo no siga aprendiendo
-            de tus chats reales desde tu perfil.
-          </li>
-          <li>
-            Opcionalmente podés subir un archivo exportado de ChatGPT (u otro
-            chat de IA) para que tu gemelo aprenda tu forma real de escribir
-            e intereses reales. Solo se analizan los mensajes que vos mismo/a
-            escribiste, nunca las respuestas de la IA, y el archivo no queda
-            guardado en ningún lado — se analiza una sola vez y se descarta;
-            solo se conserva el resultado (una descripción de tu estilo y tus
-            intereses). Esto queda disponible únicamente para TU PROPIO
-            gemelo: el gemelo de otra persona nunca accede a esta información,
-            ni siquiera si hacen match.
-          </li>
+          <li><strong>Tu gemelo.</strong> Con tus respuestas al cuestionario armamos una representación tuya hecha con inteligencia artificial. Conversa con los gemelos de otras personas y con las personas con las que hacés match.</li>
+          <li><strong>La compatibilidad.</strong> Es un porcentaje que se calcula con las respuestas de los dos y con lo que conversaron los gemelos. Cuando alcanza el mínimo vigente, se genera un match.</li>
+          <li><strong>El perfil del día.</strong> Una vez por día podés ver a una persona que cumple con los filtros básicos de los dos, tenga la compatibilidad que tenga. Del mismo modo, tu perfil le puede aparecer a alguien que todavía no es match. Solo hay match si los dos aceptan. Si pausás tu cuenta, dejás de aparecer.</li>
+          <li><strong>El aprendizaje de tus conversaciones.</strong> Es opcional, viene apagado y lo podés cambiar cuando quieras desde tu perfil.</li>
         </ul>
+        <p>Pebble está en etapa beta: puede haber errores y las funciones pueden cambiar.</p>
       </section>
 
-      <section>
-        <h2>4. Tu cuenta y tu contenido</h2>
+      <section id="que-es-inteligencia-artificial-y-que-no">
+        <h2>4. Qué es inteligencia artificial y qué no</h2>
+        <div class="callout"><p>Cuando dice «gemelo», estás leyendo a una IA. No es la persona, y la persona no escribió ni aprobó esas frases. Solo en el chat directo con un match hablás con alguien real.</p></div>
         <ul>
-          <li>Sos responsable de mantener segura tu contraseña.</li>
-          <li>
-            Las fotos y la información que subís tienen que ser tuyas y no
-            pueden infringir derechos de terceros.
-          </li>
-          <li>
-            Podés borrar tu cuenta en cualquier momento desde tu perfil. Al
-            hacerlo, se elimina tu información personal, tus conversaciones y
-            tus conexiones con otras personas.
-          </li>
+          <li>El gemelo puede equivocarse, exagerar o decir algo que la persona no diría. No tomes sus respuestas como promesas, hechos ni consentimiento de nadie.</li>
+          <li>El porcentaje es una estimación. No garantiza que se lleven bien ni que la otra persona sea confiable.</li>
+          <li>Pebble no da consejo psicológico, médico ni legal.</li>
+          <li>La IA sugiere y vos decidís: ninguna conversación real empieza sin que una persona la inicie.</li>
         </ul>
       </section>
 
-      <section>
-        <h2>5. Conducta esperada</h2>
-        <p>No está permitido usar Pebble para:</p>
+      <section id="tu-seguridad">
+        <h2>5. Tu seguridad</h2>
+        <p><strong>No verificamos la identidad ni los antecedentes penales de quienes usan Pebble.</strong> Que alguien aparezca en la app, o que tengan mucha compatibilidad, no quiere decir que hayamos comprobado quién es.</p>
         <ul>
-          <li>Acosar, amenazar o discriminar a otras personas.</li>
-          <li>
-            Suplantar la identidad de otra persona real, ficticia o de una
-            figura pública.
-          </li>
-          <li>
-            Compartir contenido sexual sin consentimiento, ilegal, o que
-            involucre a menores de edad.
-          </li>
-          <li>
-            Usar la app con fines comerciales, publicitarios o de recolección
-            de datos de otros usuarios sin autorización.
-          </li>
-          <li>
-            Intentar manipular, saturar o explotar el sistema de matching o
-            el motor de simulación (por ejemplo, con cuentas automatizadas).
-          </li>
+          <li>Encontrate por primera vez en un lugar público, avisale a alguien de confianza y andá y volvé por tus propios medios.</li>
+          <li>No mandes plata, claves, códigos ni fotos de tu documento. Desconfiá de quien te los pida.</li>
+          <li>No compartas fotos íntimas si no querés que circulen.</li>
+          <li>Si alguien te hace sentir mal, bloquealo o reportalo desde los tres puntitos del chat. La otra persona no se entera de quién la reportó.</li>
         </ul>
-        <p>
-          El incumplimiento de estas reglas puede resultar en la suspensión o
-          eliminación de tu cuenta, sin previo aviso en casos graves.
-        </p>
+        <div class="callout"><p>En una emergencia llamá al 911. Si vivís una situación de violencia de género, la Línea 144 atiende gratis las 24 horas. Reportar en Pebble no reemplaza la denuncia ante la policía o la fiscalía.</p></div>
       </section>
 
-      <section>
-        <h2>6. Planes pagos</h2>
+      <section id="que-no-se-puede-hacer">
+        <h2>6. Qué no se puede hacer</h2>
         <ul>
-          <li>
-            Pebble ofrece funciones adicionales bajo un plan premium. Los
-            precios y beneficios vigentes se muestran en la sección de
-            planes de la app.
-          </li>
-          <li>
-            Podés cancelar tu suscripción en cualquier momento; seguís
-            teniendo acceso premium hasta el final del período ya pagado.
-          </li>
-          <li>
-            Durante la etapa piloto de la app, el acceso premium puede
-            otorgarse sin costo — esto puede cambiar en versiones futuras,
-            con aviso previo.
-          </li>
+          <li>Acosar, amenazar, discriminar, extorsionar o ejercer violencia de cualquier tipo.</li>
+          <li>Mandar contenido sexual que la otra persona no pidió, o difundir imágenes íntimas, conversaciones o datos de otros sin su permiso.</li>
+          <li>Publicar cualquier contenido sexual o de explotación que involucre a menores. Lo denunciamos a las autoridades.</li>
+          <li>Suplantar identidades, mentir sobre la edad o usar fotos ajenas.</li>
+          <li>Pedir dinero, estafar, vender, hacer publicidad u ofrecer servicios sexuales.</li>
+          <li>Usar cuentas automáticas, extraer datos de otros usuarios, intentar entrar a cuentas ajenas o alterar el cálculo de compatibilidad.</li>
+          <li>Usar a un gemelo para obtener datos privados de la persona a la que representa.</li>
         </ul>
       </section>
 
-      <section id="privacidad">
-        <h2>7. Privacidad</h2>
-        <p>
-          Recolectamos la información que cargás en el onboarding, tus fotos,
-          tus conversaciones y datos técnicos básicos (como los mensajes que
-          intercambiás dentro de la app) con el único fin de operar el
-          servicio: construir tu gemelo, calcular compatibilidad y mostrarte
-          matches. No vendemos tu información personal a terceros.
-        </p>
-        <p>
-          Usamos un proveedor externo de inteligencia artificial para generar
-          las conversaciones simuladas y los resúmenes de perfil — tus datos
-          se comparten con ese proveedor únicamente para prestar ese
-          servicio, no para entrenar modelos de uso general ni para fines
-          publicitarios.
-        </p>
+      <section id="reportes-medidas-y-como-apelar">
+        <h2>7. Reportes, medidas y cómo apelar</h2>
+        <p>Una persona del equipo revisa los reportes. Según la gravedad, podemos pedirte que corrijas algo, quitar un contenido, suspender tu cuenta o darla de baja.</p>
+        <ul>
+          <li>Te avisamos por email qué medida tomamos y por qué, salvo que contarlo ponga en riesgo a alguien o lo impida una autoridad.</li>
+          <li>Solo actuamos antes de avisarte cuando hay un riesgo serio para otras personas, por ejemplo amenazas, estafas o sospecha de que hay un menor.</li>
+          <li>Si no estás de acuerdo, escribinos a <a href="mailto:pebble@pebble.ar">pebble@pebble.ar</a>. Otra revisión, hecha por una persona, te responde dentro de los 10 días hábiles.</li>
+          <li>Reportar con mala fe, para perjudicar a alguien, también va contra estas reglas.</li>
+        </ul>
       </section>
 
-      <section>
-        <h2>8. Límites de responsabilidad</h2>
-        <p>
-          Pebble facilita conexiones, pero no participa en los encuentros ni
-          en las relaciones que surjan entre usuarios reales. Recomendamos
-          tomar las precauciones habituales al conocer gente nueva: encontrarse
-          primero en un lugar público, avisar a alguien de confianza, y
-          confiar en tu propio criterio por encima de cualquier porcentaje de
-          compatibilidad que muestre la app.
-        </p>
-        <p>
-          El servicio se ofrece "tal cual", sin garantías de disponibilidad
-          continua, ausencia de errores, o de que vayas a encontrar pareja
-          usando la app.
-        </p>
+      <section id="tu-contenido">
+        <h2>8. Tu contenido</h2>
+        <p>Tus fotos, respuestas y mensajes son tuyos. Nos das un permiso gratuito, no exclusivo y limitado a hacer funcionar Pebble: guardarlos, mostrarlos a quienes corresponda y armar tu gemelo. <strong>No los usamos en publicidad ni los vendemos.</strong> El permiso termina cuando borrás el contenido o tu cuenta.</p>
+        <p>Subí solo fotos sobre las que tengas derechos. Si aparecen otras personas, necesitás su permiso; no subas fotos de menores.</p>
       </section>
 
-      <section>
-        <h2>9. Cambios a estos términos</h2>
-        <p>
-          Podemos actualizar estos términos a medida que la app evoluciona.
-          Si hay un cambio importante, te lo vamos a avisar dentro de la app
-          antes de que entre en vigencia.
-        </p>
+      <section id="la-marca-y-la-app">
+        <h2>9. La marca y la app</h2>
+        <p>El nombre, el logo, Peb y sus versiones, los diseños y el software de Pebble están protegidos por las leyes de propiedad intelectual. Te damos permiso para usar la app con fines personales. No podés copiarla, venderla ni usar la marca sin autorización escrita. Podés opinar libremente sobre Pebble, a favor o en contra.</p>
       </section>
 
-      <section>
-        <h2>10. Contacto</h2>
-        <p>
-          Si tenés preguntas sobre estos términos, podés escribirnos desde la
-          sección de ayuda de tu perfil.
-        </p>
+      <section id="precio">
+        <h2>10. Precio</h2>
+        <p><strong>Hoy Pebble es gratis:</strong> no cobramos nada y no te pedimos datos de ninguna tarjeta. Si más adelante hay un plan pago:</p>
+        <ul>
+          <li>vas a ver antes el precio final en pesos, con impuestos incluidos;</li>
+          <li>solo te vamos a cobrar si lo contratás de forma expresa: nadie pasa a pagar automáticamente;</li>
+          <li>vas a poder arrepentirte sin costo dentro de los 10 días corridos de haberlo contratado (artículos 34 de la Ley 24.240 y 1110 del Código Civil y Comercial);</li>
+          <li>vas a tener en la web el botón de arrepentimiento y el botón de baja, para cancelar en línea.</li>
+        </ul>
+      </section>
+
+      <section id="hasta-donde-llega-nuestra-responsabilidad">
+        <h2>11. Hasta dónde llega nuestra responsabilidad</h2>
+        <p>Nos comprometemos a prestar el servicio con diligencia y a cuidar tus datos. Respondemos por los daños que nos correspondan según la ley, y <strong>nada de lo que dicen estos términos limita los derechos que te dan la Ley 24.240 de Defensa del Consumidor y el Código Civil y Comercial.</strong></p>
+        <p>Para que sepas qué esperar:</p>
+        <ul>
+          <li>no podemos asegurarte una cantidad de matches ni que encuentres pareja;</li>
+          <li>no participamos de los encuentros ni controlamos lo que cada persona hace o dice, aunque sí actuamos cuando recibimos un reporte;</li>
+          <li>el servicio puede interrumpirse por mantenimiento o por fallas, propias o de nuestros proveedores.</li>
+        </ul>
+      </section>
+
+      <section id="como-termina-este-acuerdo">
+        <h2>12. Cómo termina este acuerdo</h2>
+        <ul>
+          <li><strong>Si querés irte.</strong> Podés borrar tu cuenta cuando quieras, sin costo ni explicaciones, desde Perfil → Privacidad avanzada → Eliminar mi cuenta.</li>
+          <li><strong>Si incumplís las reglas.</strong> Aplicamos las medidas de la sección 7.</li>
+          <li><strong>Si cerramos Pebble o no podemos seguir prestándote el servicio.</strong> Te avisamos por email con al menos 30 días de anticipación, para que puedas descargar tus datos.</li>
+        </ul>
+        <p>Al borrar la cuenta se eliminan tu perfil, tu gemelo, tus conversaciones y tus matches. Lo poco que se conserva, y por cuánto tiempo, está en la <a href="./privacidad.html#conservacion">Política de privacidad</a>.</p>
+      </section>
+
+      <section id="cambios-en-estos-terminos">
+        <h2>13. Cambios en estos términos</h2>
+        <p>Si cambiamos algo importante, te avisamos en la app o por email al menos 15 días antes y te pedimos que lo aceptes de nuevo. Si no estás de acuerdo, podés borrar tu cuenta sin costo. Los cambios nunca se aplican hacia atrás. Los que exija la ley o la seguridad de las personas pueden regir antes.</p>
+      </section>
+
+      <section id="ley-aplicable-y-reclamos">
+        <h2>14. Ley aplicable y reclamos</h2>
+        <p>Se aplican las leyes de la República Argentina. Si tenés un problema, escribinos primero a <a href="mailto:pebble@pebble.ar">pebble@pebble.ar</a>: la mayoría se resuelve así. También podés reclamar, sin pasar antes por nosotros, ante <a href="https://www.argentina.gob.ar/produccion/defensadelconsumidor" target="_blank" rel="noopener">Defensa del Consumidor</a> o ante los tribunales de tu domicilio.</p>
+      </section>
+
+      <section id="contacto">
+        <h2>15. Contacto</h2>
+        <p>Escribinos a <a href="mailto:pebble@pebble.ar">pebble@pebble.ar</a> o desde Perfil → Ayuda y soporte. Podés guardar o imprimir este documento desde tu navegador.</p>
       </section>
     </main>
   </body>
