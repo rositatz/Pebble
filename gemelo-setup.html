@@ -600,6 +600,105 @@
         display: none;
         line-height: 1.5;
       }
+      .fbr.sel {
+        background: rgba(239, 68, 68, 0.2);
+        border-color: var(--red);
+      }
+      .fbg.sel {
+        background: rgba(34, 197, 94, 0.2);
+        border-color: var(--green);
+      }
+      .fnav {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 10px;
+      }
+      .fnav button,
+      .fedit {
+        background: none;
+        border: 1.5px solid transparent;
+        border-radius: var(--r-md);
+        color: var(--text);
+        font-family: var(--fb);
+        font-size: 0.85rem;
+        font-weight: 600;
+        padding: 10px 14px;
+        min-height: 44px;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      .fnav button:hover {
+        background: var(--surf-2);
+      }
+      .fedit {
+        display: none;
+        width: 100%;
+        margin-top: 12px;
+        border-color: var(--border-hi);
+        color: var(--orange);
+      }
+      .fedit:hover {
+        background: rgba(255, 117, 31, 0.1);
+      }
+      .flista {
+        display: none;
+        list-style: none;
+        margin: 14px 0 0;
+        padding: 0;
+      }
+      .flista li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--border);
+        font-size: 0.9rem;
+        line-height: 1.4;
+      }
+      .flista li:last-child {
+        border-bottom: none;
+      }
+      .fmini {
+        display: flex;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .fmini button {
+        min-width: 68px;
+        min-height: 44px;
+        padding: 0 10px;
+        background: none;
+        border: 1.5px solid var(--border);
+        border-radius: var(--r-md);
+        color: var(--text-m);
+        font-family: var(--fb);
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      .fmini .r.sel {
+        background: rgba(239, 68, 68, 0.2);
+        border-color: var(--red);
+        color: var(--red);
+      }
+      .fmini .g.sel {
+        background: rgba(34, 197, 94, 0.2);
+        border-color: var(--green);
+        color: var(--green);
+      }
+      @media (max-width: 480px) {
+        .flista li {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 10px;
+        }
+        .fmini button {
+          flex: 1;
+        }
+      }
 
       /* ── GEMELO FINAL ── */
       .gbox {
@@ -788,6 +887,34 @@
       .btn-skip:hover {
         color: var(--text);
         border-color: rgba(255, 255, 255, 0.2);
+      }
+      @media (max-width: 480px) {
+        .botnav {
+          padding: 14px 10px;
+          gap: 8px;
+        }
+        .botnav button {
+          white-space: nowrap;
+          padding: 0 12px;
+          font-size: 0.8rem;
+        }
+        .botnav .btn-next {
+          padding: 0 16px;
+        }
+      }
+      @media (max-width: 379px) {
+        .botnav {
+          gap: 6px;
+          padding: 14px 6px;
+        }
+        .botnav svg {
+          display: none;
+        }
+        .botnav button,
+        .botnav .btn-next {
+          padding: 0 9px;
+          font-size: 0.74rem;
+        }
       }
 
       /* ── PREMIUM ──
@@ -2011,7 +2138,13 @@
               <button class="fbr" onclick="flagVote('red')">🚩 Red flag</button>
               <button class="fbg" onclick="flagVote('green')">💚 Green flag</button>
             </div>
-            <div class="fdone" id="fdone"></div>
+            <div class="fnav" id="fnav">
+              <button type="button" id="fprev" onclick="flagMover(-1)">← Anterior</button>
+              <button type="button" id="fnext" onclick="flagMover(1)">Dejar así →</button>
+            </div>
+            <div class="fdone" id="fdone" role="status"></div>
+            <ul class="flista" id="flista"></ul>
+            <button type="button" class="fedit" id="fedit" aria-expanded="false" aria-controls="flista" onclick="flagEditar()">Editar respuestas</button>
           </div>
         </div>
       </section>
@@ -2702,36 +2835,115 @@
         "Prefiere evitar el conflicto antes que discutir",
       ];
       let flagIdx = 0,
-        flagVotes = {};
+        flagVotes = {},
+        flagAnimando = false,
+        flagEditando = false;
 
-      function mostrarFlagsTerminadas() {
-        document.getElementById("fcard").style.display = "none";
-        document.querySelector(".fbtns").style.display = "none";
-        document.getElementById("fp").style.display = "none";
-        const greens = Object.values(flagVotes).filter((v) => v === "green").length;
-        const done = document.getElementById("fdone");
-        done.style.display = "block";
-        done.textContent =
-          "¡Listo! Marcaste " + greens + " green flags y " + (FLAGS.length - greens) + " red flags.";
+      const flagVotada = (i) => flagVotes[i] === "green" || flagVotes[i] === "red";
+      const flagsCompletas = () => FLAGS.every((_, i) => flagVotada(i));
+
+      function pintarFlags() {
+        const el = (id) => document.getElementById(id);
+        const fin = flagIdx >= FLAGS.length;
+        el("fp").style.display = fin ? "none" : "";
+        el("fcard").style.display = fin ? "none" : "";
+        document.querySelector(".fbtns").style.display = fin ? "none" : "";
+        el("fnav").style.display = fin ? "none" : "";
+        el("fdone").style.display = fin ? "block" : "none";
+        el("fedit").style.display = fin ? "block" : "none";
+        el("flista").style.display = fin && flagEditando ? "block" : "none";
+
+        if (!fin) {
+          el("fcard").textContent = FLAGS[flagIdx];
+          el("fp").textContent = flagIdx + 1 + " / " + FLAGS.length;
+          document.querySelector(".fbr").classList.toggle("sel", flagVotes[flagIdx] === "red");
+          document.querySelector(".fbg").classList.toggle("sel", flagVotes[flagIdx] === "green");
+          el("fprev").style.visibility = flagIdx > 0 ? "visible" : "hidden";
+          el("fnext").style.visibility = flagVotada(flagIdx) ? "visible" : "hidden";
+          return;
+        }
+
+        const votos = Object.values(flagVotes);
+        const g = votos.filter((v) => v === "green").length;
+        const r = votos.filter((v) => v === "red").length;
+        el("fdone").textContent =
+          `¡Listo! Marcaste ${g} green flag${g === 1 ? "" : "s"} y ${r} red flag${r === 1 ? "" : "s"}.`;
+        el("fedit").textContent = flagEditando ? "Listo" : "Editar respuestas";
+        el("fedit").setAttribute("aria-expanded", String(flagEditando));
+        if (!flagEditando) return;
+
+        const lista = el("flista");
+        if (!lista.children.length) {
+          FLAGS.forEach((texto, i) => {
+            const li = document.createElement("li");
+            const span = document.createElement("span");
+            span.textContent = texto;
+            const mini = document.createElement("div");
+            mini.className = "fmini";
+            for (const [val, clase, nombre] of [["red", "r", "🚩 Red"], ["green", "g", "💚 Green"]]) {
+              const b = document.createElement("button");
+              b.type = "button";
+              b.className = clase;
+              b.dataset.val = val;
+              b.textContent = nombre;
+              b.setAttribute("aria-label", `${val === "red" ? "Red" : "Green"} flag: ${texto}`);
+              b.onclick = () => {
+                if (flagVotes[i] === val) return;
+                flagVotes[i] = val;
+                pintarFlags();
+                actualizarBarraProgreso();
+              };
+              mini.append(b);
+            }
+            li.append(span, mini);
+            lista.append(li);
+          });
+        }
+        [...lista.children].forEach((li, i) => {
+          li.querySelectorAll("button").forEach((b) => {
+            const sel = flagVotes[i] === b.dataset.val;
+            b.classList.toggle("sel", sel);
+            b.setAttribute("aria-pressed", String(sel));
+          });
+        });
       }
 
+      // Al pasar la última, si quedó alguna sin responder vuelve a esa.
+      function avanzarFlag() {
+        flagIdx++;
+        if (flagIdx >= FLAGS.length && !flagsCompletas())
+          flagIdx = FLAGS.findIndex((_, i) => !flagVotada(i));
+      }
+
+      window.flagMover = function (paso) {
+        if (flagAnimando) return;
+        if (paso < 0) flagIdx = Math.max(0, flagIdx - 1);
+        else if (flagVotada(flagIdx)) avanzarFlag();
+        pintarFlags();
+      };
+
+      window.flagEditar = function () {
+        flagEditando = !flagEditando;
+        pintarFlags();
+        if (!flagEditando)
+          document.getElementById("fdone").scrollIntoView({ behavior: "smooth", block: "center" });
+      };
+
       window.flagVote = function (val) {
-        if (flagIdx >= FLAGS.length) return;
+        if (flagAnimando || flagIdx >= FLAGS.length) return;
+        flagAnimando = true;
         flagVotes[flagIdx] = val;
         const card = document.getElementById("fcard");
         card.classList.add(val === "green" ? "fg" : "fr");
         setTimeout(() => {
           card.classList.remove("fg", "fr");
-          flagIdx++;
-          if (flagIdx < FLAGS.length) {
-            card.textContent = FLAGS[flagIdx];
-            document.getElementById("fp").textContent = flagIdx + 1 + " / " + FLAGS.length;
-          } else {
-            mostrarFlagsTerminadas();
-          }
+          flagAnimando = false;
+          avanzarFlag();
+          pintarFlags();
           actualizarBarraProgreso();
         }, 320);
       };
+      pintarFlags();
 
       /* ─── AVISOS ─── */
       let _avisoTimer = null;
@@ -2777,7 +2989,7 @@
       }
 
       function qRespondida(q) {
-        if (q.dataset.flags) return flagIdx >= FLAGS.length;
+        if (q.dataset.flags) return flagsCompletas();
         const c = camposDe(q);
         for (const p of c.pills) {
           if (p.querySelectorAll(".pill.sel").length < Number(p.dataset.min || 1)) return false;
@@ -3428,13 +3640,9 @@
 
         if (p.flags && typeof p.flags === "object") {
           flagVotes = { ...p.flags };
-          flagIdx = Object.keys(flagVotes).length;
-          if (flagIdx >= FLAGS.length) {
-            mostrarFlagsTerminadas();
-          } else if (flagIdx > 0) {
-            document.getElementById("fcard").textContent = FLAGS[flagIdx];
-            document.getElementById("fp").textContent = flagIdx + 1 + " / " + FLAGS.length;
-          }
+          const pendiente = FLAGS.findIndex((_, i) => !flagVotada(i));
+          flagIdx = pendiente < 0 ? FLAGS.length : pendiente;
+          pintarFlags();
         }
 
         window.actualizarEstadoUbicacion();
