@@ -452,10 +452,16 @@
         font-weight: 800;
         letter-spacing: -0.01em;
         line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .panel-person-meta {
         font-size: 0.68rem;
         color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .panel-mode-seg {
         display: flex;
@@ -1862,6 +1868,14 @@
         }
 
         /* Panel de chat abierto */
+        .panel-nav {
+          gap: 6px;
+          padding: 0 6px 0 4px;
+        }
+        .panel-person-meta .meta-extra,
+        .panel-mode-btn svg {
+          display: none;
+        }
         .panel-msgs {
           padding: 12px 10px 12px;
         }
@@ -2148,7 +2162,7 @@
             Acá practicás con una IA que representa a la otra persona --
             probás cómo fluye antes de animarte a hablarle de verdad.
             <strong style="color: var(--text-primary)"
-              >Esta charla es solo tuya: la otra persona nunca la ve.</strong
+              >Esta conversación es solo tuya: la otra persona nunca la ve.</strong
             >
           </div>
         </div>
@@ -2584,13 +2598,9 @@
           ? ""
           : (p.name[0] || "?").toUpperCase();
         document.getElementById("panelName").textContent = p.name;
-        document.getElementById("panelMeta").textContent = [
-          p.age ? `${p.age} años` : "",
-          p.city,
-          `${p.afinidad}% afinidad`,
-        ]
-          .filter(Boolean)
-          .join(" · ");
+        const datosMeta = [p.age ? `${p.age} años` : "", p.city].filter(Boolean).join(" · ");
+        document.getElementById("panelMeta").innerHTML =
+          (datosMeta ? `<span class="meta-extra">${esc(datosMeta)} · </span>` : "") + `${p.afinidad}% afinidad`;
 
         const realBtn = document.getElementById("pmBtnReal");
         realBtn.classList.toggle("locked", !p.realUnlocked);

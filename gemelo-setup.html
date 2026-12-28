@@ -1359,7 +1359,7 @@
           <div class="q">
             <div class="ql"><span>Si tuvieras una tarde libre para hacer algo que disfrutes, ¿qué plan elegirías? <span class="qnote">(podés elegir varios)</span></span><span class="qtag opc">Opcional</span></div>
             <div class="pills multi" data-field="planIdeal">
-              <button class="pill" onclick="selMulti(this)">Ir a una cafetería y charlar durante horas.</button>
+              <button class="pill" onclick="selMulti(this)" data-valor="Ir a una cafetería y charlar durante horas.">Ir a una cafetería y hablar durante horas.</button>
               <button class="pill" onclick="selMulti(this)">Pasar el día al aire libre, en la playa, parque o naturaleza.</button>
               <button class="pill" onclick="selMulti(this)">Recorrer una librería, museo o lugar cultural.</button>
               <button class="pill" onclick="selMulti(this)">Salir a comer.</button>
@@ -1527,7 +1527,7 @@
               <button class="pill" onclick="selMulti(this)">Cariñosa y demostrativa</button>
               <button class="pill" onclick="selMulti(this)">Segura de sí misma, con las cosas claras</button>
               <button class="pill" onclick="selMulti(this)">Creativa y artística</button>
-              <button class="pill" onclick="selMulti(this)">Reflexiva y profunda, de charlas largas</button>
+              <button class="pill" onclick="selMulti(this)" data-valor="Reflexiva y profunda, de charlas largas">Reflexiva y profunda, de conversaciones largas</button>
               <button class="pill" onclick="selMulti(this)">Independiente, con su propia vida</button>
               <button class="pill" onclick="selMulti(this)">Ambiciosa, con metas claras</button>
               <button class="pill" onclick="selMulti(this)">Romántica y soñadora</button>
@@ -1940,9 +1940,9 @@
             </div>
           </div>
           <div class="q">
-            <div class="ql"><span>En una primera charla con alguien nuevo, ¿arrancás con charlas profundas desde el inicio o con conversaciones livianas primero?</span><span class="qtag opc">Opcional</span></div>
+            <div class="ql"><span>Cuando hablás por primera vez con alguien, ¿arrancás con conversaciones profundas desde el inicio o con livianas primero?</span><span class="qtag opc">Opcional</span></div>
             <div class="pills" data-field="profConv">
-              <button class="pill" onclick="selPill(this)">Charlas profundas desde el inicio</button>
+              <button class="pill" onclick="selPill(this)" data-valor="Charlas profundas desde el inicio">Conversaciones profundas desde el inicio</button>
               <button class="pill" onclick="selPill(this)">Conversaciones livianas primero</button>
             </div>
           </div>
@@ -2045,7 +2045,7 @@
             <div class="pills multi ranked" data-field="prioridadCompatibilidad" data-min="3">
               <button class="pill" onclick="selRanked(this)"><span class="pill-label">Los valores que compartimos</span></button>
               <button class="pill" onclick="selRanked(this)"><span class="pill-label">Los intereses y gustos en común</span></button>
-              <button class="pill" onclick="selRanked(this)"><span class="pill-label">La química cuando charlamos</span></button>
+              <button class="pill" onclick="selRanked(this)" data-valor="La química cuando charlamos"><span class="pill-label">La química cuando hablamos</span></button>
               <button class="pill" onclick="selRanked(this)"><span class="pill-label">Nuestras personalidades</span></button>
               <button class="pill" onclick="selRanked(this)"><span class="pill-label">Cómo nos comunicamos</span></button>
               <button class="pill" onclick="selRanked(this)"><span class="pill-label">Compartir creencias (política o religión)</span></button>
@@ -2434,7 +2434,7 @@
         </div>
 
         <div class="sec">
-          <div class="sec-title">📱 Ahora respondé como si la charla ya hubiera arrancado</div>
+          <div class="sec-title">📱 Ahora respondé como si la conversación ya hubiera arrancado</div>
           <div class="q" data-obl="1">
             <div class="ql"><span>Te escriben: "Me molesta que siempre tardás en responder"</span><span class="qtag obl">Obligatoria</span></div>
             <textarea class="txa" id="estiloResp1" placeholder="¿Qué le contestás?"></textarea>
@@ -2891,7 +2891,10 @@
       /* ─── SELECTORS ─── */
       const _TEXTOS_OTRO = ["Otro", "Otra", "Otra (texto libre)"];
 
+      // data-valor: lo que se guarda si el texto a la vista cambió. El backend
+      // busca las respuestas por esa frase (gemelo_perfil.py).
       function textoPill(btn) {
+        if (btn.dataset.valor) return btn.dataset.valor;
         const label = btn.querySelector(".pill-label");
         return (label ? label.textContent : btn.textContent).trim();
       }
