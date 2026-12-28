@@ -1278,30 +1278,6 @@
       .po-hero-av {
         cursor: pointer;
       }
-      .lightbox-overlay {
-        position: fixed;
-        inset: 0;
-        z-index: 800;
-        background: rgba(0, 0, 0, 0.9);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.2s;
-      }
-      .lightbox-overlay.open {
-        opacity: 1;
-        pointer-events: all;
-      }
-      .lightbox-img {
-        max-width: 100%;
-        max-height: 100%;
-        border-radius: var(--r-md);
-        object-fit: contain;
-      }
-
       /* Lock toast */
       .lock-toast {
         position: fixed;
@@ -2453,18 +2429,6 @@
       </div>
     </div>
 
-    <!-- Lightbox: agranda la foto de perfil o de la grilla al tocarla -->
-    <div
-      class="lightbox-overlay"
-      id="lightboxOverlay"
-      onclick="closeLightbox()"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Foto ampliada"
-    >
-      <img class="lightbox-img" id="lightboxImg" src="" alt="Foto ampliada" />
-    </div>
-
     <!-- Simulation overlay -->
     <div class="sim-overlay" id="simOverlay">
       <div class="sim-nav">
@@ -2948,10 +2912,10 @@
 
       // Contenido de una burbuja: si el mensaje trae foto (solo pasa en modo
       // "real", nunca con el gemelo) se muestra la imagen en vez del texto,
-      // tocable para agrandarla (mismo lightbox que el perfil).
+      // tocable para agrandarla y pasar por las demás de la conversación.
       function _bubbleContent(msg) {
         if (msg.photo) {
-          return `<img class="pbubble-photo" src="${msg.photo}" onclick="openLightbox('${msg.photo}')" alt="Foto" />`;
+          return `<img class="pbubble-photo" src="${VisorFotos.segura(msg.photo)}" onclick="verFotosDelChat(this)" alt="Foto" />`;
         }
         return esc(msg.text);
       }
@@ -3404,8 +3368,8 @@
 
         const photosHtml = (p.photos || [])
           .map(
-            (url) =>
-              `<div class="po-photo" onclick="openLightbox('${url}')" style="background:url('${url}') center/cover no-repeat"></div>`,
+            (url, i) =>
+              `<div class="po-photo" role="button" tabindex="0" aria-label="Ver la foto ${i + 1} en grande" onclick="verFotos(${i})" style="background:url('${url}') center/cover no-repeat"></div>`,
           )
           .join("");
 
@@ -3413,7 +3377,7 @@
 
         document.getElementById("poInner").innerHTML = `
     <div class="po-hero">
-      <div class="po-hero-av" ${p.photo ? `onclick="openLightbox('${p.photo}')"` : ""} style="${p.photo ? `background-image:url('${p.photo}');background-size:cover;background-position:center` : "background:linear-gradient(135deg,#888,#555)"}">${p.photo ? "" : esc((p.name[0] || "?").toUpperCase())}</div>
+      <div class="po-hero-av" ${p.photo ? `role="button" tabindex="0" aria-label="Ver la foto en grande" onclick="verFotos()"` : ""} style="${p.photo ? `background-image:url('${p.photo}');background-size:cover;background-position:center` : "background:linear-gradient(135deg,#888,#555)"}">${p.photo ? "" : esc((p.name[0] || "?").toUpperCase())}</div>
       <div class="po-hero-info">
         <div class="po-hero-name">${esc(p.name)}${p.age ? ", " + p.age : ""}</div>
         <div class="po-hero-meta">${esc([p.city, p.identidad].filter(Boolean).join(" · "))}</div>
@@ -3434,19 +3398,21 @@
         document.getElementById("profileOverlay").classList.remove("open");
       }
 
-      // Agranda una foto (la de perfil o cualquiera de la grilla) a pantalla
-      // completa -- `url` es la foto tal cual (data URL o http), no el
-      // string de background CSS.
-      window.openLightbox = function (url) {
-        if (!url) return;
-        document.getElementById("lightboxImg").src = url;
-        document.getElementById("lightboxOverlay").classList.add("open");
+      // Sin `i` abre la foto de perfil.
+      window.verFotos = function (i) {
+        const p = people[curPerson];
+        const fotos = VisorFotos.conPerfil(p.photo, p.photos);
+        VisorFotos.abrir(fotos, fotos.indexOf(i === undefined ? p.photo : p.photos[i]));
       };
-      window.closeLightbox = function () {
-        document.getElementById("lightboxOverlay").classList.remove("open");
+      window.verFotosDelChat = function (img) {
+        const todas = [...document.querySelectorAll(".pbubble-photo")];
+        VisorFotos.abrir(todas.map((f) => f.getAttribute("src")), todas.indexOf(img));
       };
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") closeLightbox();
+        if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(".po-hero-av[tabindex], .po-photo")) {
+          e.preventDefault();
+          e.target.click();
+        }
       });
 
       /* ── Lock toast ── */
@@ -3992,8 +3958,8 @@
                   pinguino: c.otro.colorPinguino,
                   color: "linear-gradient(135deg,#FF9700,#FF751F)",
                   photo:
-                    c.otro.avatarFoto ||
-                    (Array.isArray(c.otro.fotos) && c.otro.fotos.find(Boolean)) ||
+                    VisorFotos.segura(c.otro.avatarFoto) ||
+                    (Array.isArray(c.otro.fotos) && c.otro.fotos.map(VisorFotos.segura).find(Boolean)) ||
                     "",
                   age:
                     calcAge(c.otro.fechaNac) ||
@@ -4009,9 +3975,9 @@
                   sharedInterests: misIntereses.filter((i) =>
                     susIntereses.includes(i),
                   ),
-                  photos: (Array.isArray(c.otro.fotos) ? c.otro.fotos : []).filter(
-                    Boolean,
-                  ),
+                  photos: (Array.isArray(c.otro.fotos) ? c.otro.fotos : [])
+                    .map(VisorFotos.segura)
+                    .filter(Boolean),
                   realUnlocked: true,
                   currentMode:
                     (people[id] && people[id].currentMode) ||
@@ -4334,6 +4300,7 @@
         }
       };
     </script>
+    <script src="./visor-fotos.js"></script>
     <script src="./perfil-del-dia.js"></script>
     <script type="module" src="./perfil-del-dia-conexion.js"></script>
     <script type="module" src="./consentimiento.js"></script>

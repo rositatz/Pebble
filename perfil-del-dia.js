@@ -75,7 +75,8 @@
 .pd-ba u{display:block;height:7px;border-radius:4px;background:#efedea;overflow:hidden}
 .pd-ba u s{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--orange-light,#ffbb30),var(--orange,#ff751f))}
 .pd-fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.pd-fotos div{aspect-ratio:1;border-radius:12px;background:#ddd center 20%/cover}
+.pd-fotos button{aspect-ratio:1;padding:0;border:0;border-radius:12px;background:#ddd center 20%/cover;cursor:zoom-in}
+button.pd-foto{width:100%;padding:0;border:0;cursor:zoom-in}
 .pd-banda{display:flex;align-items:center;gap:12px;height:64px;margin:-30px -34px 24px;padding:0 34px;overflow:hidden;background:#000;color:#fff;font:800 1.05rem var(--font-display,sans-serif)}
 .pd-banda img{height:60px;align-self:flex-end;margin-bottom:-12px}
 .pd-circ{align-self:center;justify-self:center;width:320px;height:320px;border-radius:50%;background:#000;display:grid;place-items:center;overflow:hidden}
@@ -138,7 +139,7 @@
     perfil: (p, esPropuesta) => {
       const otras = (p.diferencias || []).filter((d) => !(p.por_que_no || []).includes(d));
       return {
-        html: `<div class="pd-per"><div class="pd-lado"><div class="pd-foto" ${fondo(p.foto)}>${p.foto ? "" : esc(p.nombre[0])}</div>
+        html: `<div class="pd-per"><div class="pd-lado">${p.foto ? `<button type="button" class="pd-foto" data-foto aria-label="Ver la foto en grande" ${fondo(p.foto)}></button>` : `<div class="pd-foto">${esc(p.nombre[0])}</div>`}
 <h2 class="pd-n">${esc(p.nombre)}${p.edad ? `, ${p.edad}` : ""}</h2><p class="pd-m">${esc([p.ciudad, ...(p.identidad || [])].filter(Boolean).join(" · "))}</p>
 ${acc(["Paso", "paso", 1], ["Me interesa", "acepto"])}</div>
 <div class="pd-info" tabindex="0" aria-label="Perfil de ${esc(p.nombre)}">
@@ -149,7 +150,7 @@ ${p.bio ? titulo(`Sobre ${p.nombre}`) + `<p class="pd-bio">${esc(p.bio)}</p>` : 
 ${titulo("Razones de compatibilidad")}<div class="pd-col">${EJES.filter(([k]) => p.desglose?.[k] != null).map(([k, n]) => `<div class="pd-ba"><div><span>${n}</span><b>${Number(p.desglose[k])}%</b></div><u><s style="width:${Number(p.desglose[k])}%"></s></u></div>`).join("")}</div>
 ${otras.length ? titulo("Más diferencias") + razon(otras, 1) : ""}
 ${p.intereses?.length ? titulo("Intereses, en naranja los que compartís") + tags(p.intereses) : ""}
-${p.fotos?.length ? titulo("Fotos") + `<div class="pd-fotos">${p.fotos.map((f) => `<div ${fondo(f)}></div>`).join("")}</div>` : ""}
+${p.fotos?.length ? titulo("Fotos") + `<div class="pd-fotos">${p.fotos.map((f, i) => `<button type="button" data-foto="${i}" aria-label="Ver la foto ${i + 1} en grande" ${fondo(f)}></button>`).join("")}</div>` : ""}
 </div></div>`,
       };
     },
@@ -188,6 +189,8 @@ ${p.fotos?.length ? titulo("Fotos") + `<div class="pd-fotos">${p.fotos.map((f) =
       velo.className = "pd-velo";
       velo.onclick = (e) => {
         if (e.target === velo) cerrar();
+        const foto = e.target.closest("[data-foto]");
+        if (foto) verFotos(foto.dataset.foto);
         const a = e.target.closest("[data-a]")?.dataset.a;
         if (a) hacer(a);
       };
@@ -196,6 +199,12 @@ ${p.fotos?.length ? titulo("Fotos") + `<div class="pd-fotos">${p.fotos.map((f) =
     }
     velo.innerHTML = `<div class="pd-caja${v.oscura ? " osc" : ""}${entra ? " entra" : ""}" role="dialog" aria-modal="true" aria-label="Perfil del día" tabindex="-1">${v.html}<button class="pd-x" data-a="cerrar" aria-label="Cerrar">✕</button></div>`;
     velo.firstChild.focus({ preventScroll: true });
+  }
+
+  function verFotos(i) {
+    const p = actual.persona;
+    const fotos = VisorFotos.conPerfil(p.foto, p.fotos);
+    VisorFotos.abrir(fotos, fotos.indexOf(i === "" ? p.foto : p.fotos[i]));
   }
 
   function cerrar() {

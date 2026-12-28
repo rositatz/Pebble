@@ -2645,8 +2645,8 @@
               : c.data.usuario_2.nombre;
           const nombre = c.otro.nombre || nombreGuardado || "Usuario";
           const foto =
-            c.otro.avatarFoto ||
-            (Array.isArray(c.otro.fotos) && c.otro.fotos.find(Boolean)) ||
+            VisorFotos.segura(c.otro.avatarFoto) ||
+            (Array.isArray(c.otro.fotos) && c.otro.fotos.map(VisorFotos.segura).find(Boolean)) ||
             "";
           const score = pctAfin(c.data.ultimo_score || 0, !!c.data.supera_umbral);
           html += `
@@ -3058,6 +3058,7 @@
         );
       }
     </script>
+    <script src="./visor-fotos.js"></script>
     <script src="./perfil-del-dia.js"></script>
     <script type="module" src="./perfil-del-dia-conexion.js"></script>
     <script type="module" src="./consentimiento.js"></script>

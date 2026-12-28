@@ -652,29 +652,6 @@
         opacity: 1;
         pointer-events: all;
       }
-      .lightbox-overlay {
-        position: fixed;
-        inset: 0;
-        z-index: 700;
-        background: rgba(0, 0, 0, 0.9);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.2s;
-      }
-      .lightbox-overlay.open {
-        opacity: 1;
-        pointer-events: all;
-      }
-      .lightbox-img {
-        max-width: 100%;
-        max-height: 100%;
-        border-radius: var(--r-md);
-        object-fit: contain;
-      }
       .modal-av,
       .profile-photo-thumb {
         cursor: pointer;
@@ -1385,18 +1362,6 @@
       </div>
     </div>
 
-    <!-- Lightbox: agranda la foto de perfil o de la grilla al tocarla -->
-    <div
-      class="lightbox-overlay"
-      id="lightboxOverlay"
-      onclick="closeLightbox()"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Foto ampliada"
-    >
-      <img class="lightbox-img" id="lightboxImg" src="" alt="Foto ampliada" />
-    </div>
-
     <!-- Bottom nav -->
     <nav class="app-bottom-nav" aria-label="Navegación inferior">
       <a href="./home.html" class="bnav-item" aria-label="Inicio"
@@ -1575,7 +1540,7 @@
         // Header
         const scoreCol = scoreColor(p.score);
         document.getElementById("modal-header").innerHTML = `
-    <div class="modal-av" ${p.photo ? `onclick="openLightbox('${p.photo}')"` : ""} style="${p.photo ? `background-image:url('${p.photo}');background-size:cover;background-position:center` : "background:linear-gradient(135deg,#888,#555)"}">${p.photo ? "" : esc((p.name[0] || "?").toUpperCase())}</div>
+    <div class="modal-av" ${p.photo ? `role="button" tabindex="0" aria-label="Ver la foto en grande" onclick="verFotos('${p.id}')"` : ""} style="${p.photo ? `background-image:url('${p.photo}');background-size:cover;background-position:center` : "background:linear-gradient(135deg,#888,#555)"}">${p.photo ? "" : esc((p.name[0] || "?").toUpperCase())}</div>
     <div class="modal-name-wrap">
       <div class="modal-name">${esc(p.name)}${p.age ? ", " + p.age : ""}</div>
       <div class="modal-meta">${esc([p.city, p.identidad].filter(Boolean).join(" · "))}</div>
@@ -1661,8 +1626,8 @@
           html += `<div>
       <p class="modal-section-title">Fotos</p>
       <div class="profile-photos-grid">`;
-          p.photos.forEach((url) => {
-            html += `<div class="profile-photo-thumb" onclick="openLightbox('${url}')" style="background:url('${url}') center/cover no-repeat"></div>`;
+          p.photos.forEach((url, i) => {
+            html += `<div class="profile-photo-thumb" role="button" tabindex="0" aria-label="Ver la foto ${i + 1} en grande" onclick="verFotos('${p.id}', ${i})" style="background:url('${url}') center/cover no-repeat"></div>`;
           });
           html += `</div></div>`;
         }
@@ -1712,20 +1677,17 @@
         if (e.key === "Escape") closeModal();
       });
 
-      // Agranda una foto (la de perfil o cualquiera de la grilla) a pantalla
-      // completa. `url` es la foto tal cual (data URL o http), no el string
-      // de background CSS -- por eso los onclick que llaman a esto extraen
-      // la URL antes de armar el estilo, no le pasan el `bg` completo.
-      window.openLightbox = function (url) {
-        if (!url) return;
-        document.getElementById("lightboxImg").src = url;
-        document.getElementById("lightboxOverlay").classList.add("open");
-      };
-      window.closeLightbox = function () {
-        document.getElementById("lightboxOverlay").classList.remove("open");
+      // Sin `i` abre la foto de perfil.
+      window.verFotos = function (id, i) {
+        const p = profiles[id];
+        const fotos = VisorFotos.conPerfil(p.photo, p.photos);
+        VisorFotos.abrir(fotos, fotos.indexOf(i === undefined ? p.photo : p.photos[i]));
       };
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") closeLightbox();
+        if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(".modal-av[tabindex], .profile-photo-thumb")) {
+          e.preventDefault();
+          e.target.click();
+        }
       });
 
       // Si la página fue abierta con ?persona=ID (desde home/chats), abre ese
@@ -2147,8 +2109,8 @@
             edadPublicada;
           const ciudad = c.otro.ciudad || "";
           const foto =
-            c.otro.avatarFoto ||
-            (Array.isArray(c.otro.fotos) && c.otro.fotos.find(Boolean)) ||
+            VisorFotos.segura(c.otro.avatarFoto) ||
+            (Array.isArray(c.otro.fotos) && c.otro.fotos.map(VisorFotos.segura).find(Boolean)) ||
             "";
           const score = pctAfin(c.data.ultimo_score || 0, !!c.data.supera_umbral);
           const isNew = !mis[`match_visto_${c.otroId}`];
@@ -2181,9 +2143,9 @@
             identidad: identidadTxt,
             score,
             photo: foto,
-            photos: (Array.isArray(c.otro.fotos) ? c.otro.fotos : []).filter(
-              Boolean,
-            ),
+            photos: (Array.isArray(c.otro.fotos) ? c.otro.fotos : [])
+              .map(VisorFotos.segura)
+              .filter(Boolean),
             bio: c.otro.bio || "",
             compat: ejes,
             diferencias,
@@ -2281,6 +2243,7 @@
         }
       });
     </script>
+    <script src="./visor-fotos.js"></script>
     <script src="./perfil-del-dia.js"></script>
     <script type="module" src="./perfil-del-dia-conexion.js"></script>
     <script type="module" src="./consentimiento.js"></script>

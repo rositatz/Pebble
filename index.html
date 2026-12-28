@@ -1422,37 +1422,6 @@
       .footer-logo .rest {
         color: var(--cream);
       }
-      .footer-legal {
-        justify-content: center;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px 20px;
-      }
-      .footer-legal a {
-        font-family: var(--font-body);
-        font-size: 0.78rem;
-        color: rgba(238, 237, 236, 0.8);
-      }
-      .form-consent {
-        display: flex;
-        gap: 10px;
-        align-items: flex-start;
-        font-family: var(--font-body);
-        font-size: 0.8rem;
-        line-height: 1.5;
-        color: rgba(238, 237, 236, 0.8);
-        cursor: pointer;
-      }
-      .form-consent input {
-        width: 18px;
-        height: 18px;
-        margin-top: 1px;
-        flex: none;
-        accent-color: var(--orange);
-      }
-      .form-consent a {
-        color: var(--orange);
-      }
       .footer-tagline {
         font-family: var(--font-serif);
         font-size: 1rem;
@@ -2383,20 +2352,15 @@
                 turno.
               </p>
             </div>
-            <label class="form-consent">
-              <input type="checkbox" id="f-consent" name="acepta_privacidad" value="si" required />
-              <span
-                >Tengo 18 años o más y acepto que Pebble guarde estos datos,
-                también fuera de la Argentina, para avisarme de la beta. Podés
-                pedir que los borremos cuando quieras.
-                <a href="./privacidad.html" target="_blank" rel="noopener">Política de privacidad</a></span
-              >
-            </label>
             <button type="submit" class="btn-submit">
               Quiero estar en la beta →
             </button>
             <p class="form-note">
               No spam. Solo te avisamos cuando estés listo para entrar.
+            </p>
+            <p class="form-note">
+              Usamos estos datos solo para avisarte de la beta.
+              <a href="./privacidad.html" target="_blank" rel="noopener" style="color: inherit">Política de privacidad</a>
             </p>
           </form>
 
@@ -2432,11 +2396,6 @@
         ><span class="rest">LE</span></a
       >
       <span class="footer-tagline">Ya se conocieron. Todavía no lo saben.</span>
-      <div class="footer-legal">
-        <a href="./terminos.html">Términos y condiciones</a>
-        <a href="./privacidad.html">Política de privacidad</a>
-        <a href="mailto:pebble@pebble.ar">pebble@pebble.ar</a>
-      </div>
     </footer>
 
     <script>
@@ -2546,7 +2505,6 @@
               apellido: document.getElementById("f-last").value.trim(),
               edad: document.getElementById("f-age").value,
               fecha: new Date().toISOString(),
-              aceptaPrivacidad: true,
             });
             emailGuardado = emailId;
           } catch (err) {
