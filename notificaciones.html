@@ -337,6 +337,9 @@
         align-items: center;
         justify-content: center;
       }
+      .ni-propuesta {
+        background: #000 url("./images/peb/lupa.webp") center 60% / 78% no-repeat;
+      }
       .notif-icon svg {
         width: 20px;
         height: 20px;
@@ -1034,6 +1037,7 @@
       }
 
       const TIPO_ICONO = {
+        propuesta: { cls: "ni-propuesta", svg: "" },
         match: {
           cls: "ni-match",
           svg: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
@@ -1055,12 +1059,14 @@
       // interés y retomar son todos sobre una conexión con otra persona, así que
       // caen en "matches"; inactivo es sobre el gemelo propio.
       const TIPO_FILTRO = {
+        propuesta: "matches",
         match: "matches",
         interes: "matches",
         retomar: "matches",
         inactivo: "gemelo",
       };
       const ACCION_CTA = {
+        propuesta: "Ver su perfil",
         matches: "Ver match",
         chats: "Escribirle",
         gemelo: "Ajustar gemelo",
@@ -1350,6 +1356,11 @@
           }
         }
 
+        if (n.accion === "propuesta" && n.otroUid) {
+          window.PerfilDelDia.abrirPropuesta(n.otroUid);
+          return;
+        }
+
         const destinos = {
           matches: n.otroUid
             ? `./matches.html?persona=${n.otroUid}`
@@ -1436,5 +1447,7 @@
         }
       });
     </script>
+    <script src="./perfil-del-dia.js"></script>
+    <script type="module" src="./perfil-del-dia-conexion.js"></script>
   </body>
 </html>

@@ -2197,9 +2197,8 @@
           </div>
           <div class="tut-title">Modo Real</div>
           <div class="tut-text">
-            Acá le escribís directo a la persona, de verdad. Se desbloquea
-            solo cuando la afinidad llega al 80% -- antes de eso, el botón
-            "Real" aparece apagado y el modo Gemelo es el único disponible.
+            Acá le escribís directo a la persona, de verdad. Lo podés usar
+            desde el momento en que hacen match.
           </div>
         </div>
 
@@ -4053,9 +4052,11 @@
                 refreshListItem(curPerson);
               }
 
+              // En cada snapshot: el primero puede venir de la caché, sin un
+              // match recién creado. Al abrir el chat se limpia la URL.
+              abrirChatDesdeQueryParam();
               if (_primeraCargaChats) {
                 _primeraCargaChats = false;
-                abrirChatDesdeQueryParam();
                 resolveInicial();
               }
             },
@@ -4333,5 +4334,7 @@
         }
       };
     </script>
+    <script src="./perfil-del-dia.js"></script>
+    <script type="module" src="./perfil-del-dia-conexion.js"></script>
   </body>
 </html>
