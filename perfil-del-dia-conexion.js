@@ -6,7 +6,7 @@ import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/
 
 const app = getApp();
 const funciones = getFunctions(app);
-const ETAPAS_DEL_DIA = ["disponible", "info", "revelado", "aceptado", "rechazado"];
+const ETAPAS_DEL_DIA = ["disponible", "info", "revelado", "aceptado", "rechazado", "sin_personas"];
 
 const hoy = () => new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
@@ -25,10 +25,11 @@ function conexion(uid) {
   const clave = `pebble_perfil_del_dia_${uid}`;
   const recordar = (r) => {
     try {
-      if (r.fecha === hoy() && ETAPAS_DEL_DIA.includes(r.etapa))
-        localStorage.setItem(clave, JSON.stringify({ fecha: r.fecha, etapa: r.etapa }));
+      const etapa = r.etapa === "no_disponible" ? "rechazado" : r.etapa;
+      if (r.fecha === hoy() && ETAPAS_DEL_DIA.includes(etapa))
+        localStorage.setItem(clave, JSON.stringify({ fecha: r.fecha, etapa }));
     } catch {}
-    return r;
+    return { ...r, deOtroDia: !!r.fecha && r.fecha !== hoy() };
   };
   return {
     estado: async () => {

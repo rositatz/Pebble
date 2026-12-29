@@ -18,6 +18,8 @@
 .pd-btn i{position:absolute;inset:7px;border-radius:18px;background:#000}
 .pd-btn img{position:absolute;left:50%;bottom:7px;height:80px;transform:translateX(-50%);clip-path:inset(0 -20px 0 -20px round 0 0 18px 18px);pointer-events:none}
 .pd-btn.usado{cursor:default;background:#c9c6c2;box-shadow:none;transform:translateY(7px)}
+.pd-btn.pendiente{cursor:pointer}.pd-btn.pendiente:hover{background:#bdb9b4}
+.pd-btn.abriendo{cursor:progress}.pd-btn.abriendo img{animation:pd-late .7s infinite alternate}
 .pd-btn.usado i{background:#2b2a29}
 .pd-btn.usado img{height:auto;width:66px;bottom:14px}
 .pd-velo{position:fixed;inset:0;z-index:600;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.55);animation:pd-ap .2s}
@@ -81,6 +83,7 @@ button.pd-foto{width:100%;padding:0;border:0;cursor:zoom-in}
 .pd-banda img{height:60px;align-self:flex-end;margin-bottom:-12px}
 .pd-circ{align-self:center;justify-self:center;width:320px;height:320px;border-radius:50%;background:#000;display:grid;place-items:center;overflow:hidden}
 .pd-circ img{width:78%}
+@keyframes pd-late{to{opacity:.45}}
 @keyframes pd-ap{from{opacity:0}}
 @keyframes pd-sube{from{opacity:0;transform:translateY(24px) scale(.97)}}
 @media (max-width:700px){
@@ -100,7 +103,7 @@ button.pd-foto{width:100%;padding:0;border:0;cursor:zoom-in}
 .pd-banda{margin:-24px -20px 22px;padding:0 20px}
 .pd-caja:not(.osc) .pd-x{background:rgba(255,255,255,.9)}
 }
-@media (prefers-reduced-motion:reduce){.pd-btn,.pd-velo,.pd-caja{animation:none;transition:none}}
+@media (prefers-reduced-motion:reduce){.pd-btn,.pd-btn img,.pd-velo,.pd-caja{animation:none;transition:none}}
 `;
 
   let api, boton, velo, volverA, ocupado;
@@ -216,16 +219,21 @@ ${p.fotos?.length ? titulo("Fotos") + `<div class="pd-fotos">${p.fotos.map((f, i
   }
 
   function pintarBoton(etapa) {
-    const activo = ["disponible", "info", "revelado", "falta_gemelo"].includes(etapa);
-    boton.className = "pd-btn" + (activo ? "" : " usado");
-    boton.setAttribute("aria-disabled", String(!activo));
-    boton.setAttribute("aria-label", activo ? "Ver tu perfil de hoy" : "Ya viste tu perfil de hoy. Mañana hay otro");
+    const activo = ["disponible", "falta_gemelo"].includes(etapa);
+    // Ya lo vio pero no decidió: se apaga igual y al tocarlo vuelve a esa persona.
+    const pendiente = ["info", "revelado"].includes(etapa);
+    boton.className = `pd-btn${activo ? "" : " usado"}${pendiente ? " pendiente" : ""}`;
+    boton.setAttribute("aria-disabled", String(!activo && !pendiente));
+    boton.setAttribute(
+      "aria-label",
+      activo ? "Ver tu perfil de hoy" : pendiente ? "Volver a tu perfil de hoy para decidir" : "Ya viste tu perfil de hoy. Mañana hay otro",
+    );
     boton.innerHTML = `<i></i><img src="${IMG}${activo ? "lupa" : "dormido"}.webp" alt="">`;
   }
 
   function seguir(r) {
     actual = { ...actual, ...r };
-    if (!actual.propuestaDe) pintarBoton(r.etapa);
+    if (!r.deOtroDia) pintarBoton(r.etapa);
     const p = r.persona;
     if (r.etapa === "aceptado") mostrar(r.match ? "match" : "enviado", p);
     else if (r.etapa === "rechazado") mostrar("paso");
@@ -288,10 +296,14 @@ ${p.fotos?.length ? titulo("Fotos") + `<div class="pd-fotos">${p.fotos.map((f, i
     document.head.append(Object.assign(document.createElement("style"), { textContent: CSS }));
     boton = Object.assign(document.createElement("button"), { type: "button" });
     boton.onclick = () => {
+      if (boton.classList.contains("pendiente")) return retomar();
       if (boton.classList.contains("usado")) return;
       actual = {};
       mostrar("sorpresa");
     };
+    // Al volver atrás, o si se usó en otra pestaña o cambió el día.
+    addEventListener("pageshow", (e) => e.persisted && repintar());
+    document.addEventListener("visibilitychange", () => !document.hidden && repintar());
     document.addEventListener("keydown", (e) => {
       if (!velo) return;
       if (e.key === "Escape") cerrar();
@@ -307,6 +319,29 @@ ${p.fotos?.length ? titulo("Fotos") + `<div class="pd-fotos">${p.fotos.map((f, i
       }
     });
     return ponerBoton();
+  }
+
+  async function retomar() {
+    if (ocupado) return;
+    ocupado = true;
+    actual = {};
+    boton.classList.add("abriendo");
+    try {
+      seguir(await api.ver());
+    } catch (e) {
+      mostrar("error", e?.message);
+    } finally {
+      ocupado = false;
+      boton.classList.remove("abriendo");
+    }
+  }
+
+  async function repintar() {
+    if (velo || ocupado || !boton.isConnected) return;
+    try {
+      const { etapa } = await api.estado();
+      if (!velo && !ocupado) pintarBoton(etapa);
+    } catch {}
   }
 
   async function ponerBoton() {
