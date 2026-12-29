@@ -1920,12 +1920,12 @@
       window.marcarMatchVisto = marcarMatchVisto;
       window._db_marcarMatchVisto = marcarMatchVisto;
 
-      // Quita un match de compatibilidad baja (desaparece para las dos
-      // personas; no se borran las conversaciones, solo dejan de mostrarse).
+      // Quita el match para las dos personas. La conversación queda en Chats
+      // en modo solo lectura.
       async function quitarMatch(id) {
         const p = profiles[id];
         const nombre = p ? p.name : "esta persona";
-        if (!confirm(`¿Quitar el match con ${nombre}? Va a dejar de aparecer en Matches y Chats, para los dos.`)) return;
+        if (!confirm(`¿Quitar el match con ${nombre}? Se borra para los dos. La conversación queda guardada en Chats, pero ninguno va a poder mandar más mensajes.`)) return;
         try {
           await window._quitarMatch(id);
         } catch (e) {
@@ -1943,6 +1943,8 @@
           if (emptyEl) emptyEl.style.display = "flex";
         }
       }
+
+      window.quitarMatch = quitarMatch;
 
       function buildMatchCardHTML(m) {
         const circunferencia = 138.2;

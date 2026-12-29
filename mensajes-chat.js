@@ -78,7 +78,7 @@
   function decorar(div, msg, p) {
     const k = clave(msg);
     if (!k) return;
-    div.dataset.mid = k;
+    if (!p.cerrado) div.dataset.mid = k;
     if (menu?.dataset.mid === k) div.classList.add("mc-activo");
     if (msg.editado) div.querySelector(".pmsg-time").insertAdjacentHTML("afterbegin", `<span class="mc-editado">Editado</span>`);
 
@@ -88,7 +88,7 @@
     b.setAttribute("aria-label", "Reaccionar y más opciones");
     b.innerHTML = CARITA;
     b.onclick = () => abrir(k);
-    div.append(b);
+    if (!p.cerrado) div.append(b);
 
     const suyas = Object.entries(p.real.reacciones?.[k] || {}).filter(([, e]) => esEmoji(e));
     if (!suyas.length) return;
@@ -137,7 +137,7 @@
     const ya = menu?.dataset.mid === k;
     cerrar();
     const msg = esReal() && buscar(k);
-    if (!msg || ya) return;
+    if (!msg || ya || people[curPerson].cerrado) return;
     const mia = people[curPerson].real.reacciones?.[k]?.[window._uid];
     const emo = (e) =>
       `<button type="button" class="mc-emo${e === mia ? " mia" : ""}" data-e="${e}" aria-label="Reaccionar con ${e}" aria-pressed="${e === mia}">${e}</button>`;

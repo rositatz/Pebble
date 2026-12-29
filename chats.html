@@ -723,6 +723,29 @@
         }
       }
 
+      .panel-cerrado {
+        display: none;
+        padding: 16px 20px;
+        border-top: 1px solid var(--border);
+        background: var(--surf-1);
+        color: var(--text-secondary);
+        font-size: 0.84rem;
+        line-height: 1.45;
+        text-align: center;
+        flex-shrink: 0;
+      }
+      .chat-panel.cerrado .panel-cerrado {
+        display: block;
+      }
+      .chat-panel.cerrado .panel-input-wrap {
+        display: none;
+      }
+      .chat-panel.gemelo-mode .panel-cerrado {
+        background: #111;
+        border-top-color: rgba(255, 117, 31, 0.18);
+        color: rgba(255, 255, 255, 0.75);
+      }
+
       /* Panel input */
       .panel-input-wrap {
         background: var(--surf-1);
@@ -2379,6 +2402,7 @@
         <div class="panel-msgs-inner" id="panelMsgsInner"></div>
       </div>
 
+      <div class="panel-cerrado">Ya no son match. Podés leer la conversación, pero no mandar mensajes.</div>
       <div class="panel-input-wrap">
         <!-- Mandar fotos solo tiene sentido en modo "Real" (a la persona,
         no al gemelo) -- se oculta/muestra desde switchPanelMode(). -->
@@ -2860,21 +2884,25 @@
         const p = people[curPerson];
         const bar = document.getElementById("panelModeBar");
         const inp = document.getElementById("panelInput");
-        document
-          .getElementById("chatPanel")
-          .classList.toggle("gemelo-mode", curMode === "gemelo");
+        const panel = document.getElementById("chatPanel");
+        panel.classList.toggle("gemelo-mode", curMode === "gemelo");
+        panel.classList.toggle("cerrado", !!p.cerrado);
+        if (p.cerrado) {
+          MensajesChat.salir();
+          document.getElementById("panelMeta").textContent = "Ya no son match";
+        }
         if (curMode === "gemelo") {
           bar.className = "panel-mode-bar gemelo-bar";
           bar.innerHTML = `
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
-      <span style="flex:1">Hablás con el <strong style="color:#fff">gemelo de ${esc(p.name)}</strong> · Modo práctica</span>
+      <span style="flex:1">${p.cerrado ? "Hablaste" : "Hablás"} con el <strong style="color:#fff">gemelo de ${esc(p.name)}</strong>${p.cerrado ? "" : " · Modo práctica"}</span>
       ${p.simulacion && p.simulacion.length ? `<button onclick="openSimulation()" style="background:rgba(255,117,31,0.15);border:1px solid rgba(255,117,31,0.3);border-radius:10px;padding:3px 10px;font-size:0.62rem;font-weight:700;color:var(--orange);cursor:pointer;letter-spacing:0.03em;white-space:nowrap;touch-action:manipulation;flex-shrink:0">Ver simulación ↗</button>` : ""}
       <span class="mode-bar-badge" style="background:var(--orange);color:#fff">IA</span>`;
           inp.placeholder = `Preguntale algo al gemelo de ${p.name}...`;
         } else {
           bar.className = "panel-mode-bar real-bar";
           bar.innerHTML = `
-      <span style="width:8px;height:8px;border-radius:50%;background:#22c55e;flex-shrink:0;display:inline-block"></span>
+      <span style="width:8px;height:8px;border-radius:50%;background:${p.cerrado ? "#999" : "#22c55e"};flex-shrink:0;display:inline-block"></span>
       <span style="flex:1">Chat real con <strong>${esc(p.name)}</strong></span>`;
           inp.placeholder = `Escribile a ${p.name}...`;
         }
@@ -2929,7 +2957,9 @@
           const vacio = document.createElement("div");
           vacio.className = "chat-vacio";
           const comunes = (p.sharedInterests || []).slice(0, 2).map(esc);
-          vacio.innerHTML = isG
+          vacio.innerHTML = p.cerrado
+            ? `<div class="chat-vacio-titulo">No hay mensajes</div>`
+            : isG
             ? `<div class="chat-vacio-titulo">Practicá con el gemelo de ${esc(p.name)}</div>
                <p>Es una IA que habla como ${esc(p.name)}. Escribile lo que te gustaría decirle y fijate cómo responde.</p>`
             : `<div class="chat-vacio-titulo">Todavía no hablaron</div>
@@ -2997,7 +3027,7 @@
         if (MensajesChat.editando()) return MensajesChat.guardar();
         const input = document.getElementById("panelInput");
         const text = input.value.trim();
-        if (!text || !curPerson) return;
+        if (!text || !curPerson || people[curPerson].cerrado) return;
         const p = people[curPerson];
         const md = p[curMode];
         const persona = curPerson;
@@ -3214,7 +3244,7 @@
       // la rama "real" de sendPanelMsg, sin respuesta automática (eso solo
       // pasa en modo gemelo).
       function sendPanelPhoto(dataUrl) {
-        if (!curPerson || curMode !== "real") return;
+        if (!curPerson || curMode !== "real" || people[curPerson].cerrado) return;
         const p = people[curPerson];
         const md = p.real;
         const persona = curPerson;
@@ -3294,6 +3324,11 @@
         const previewEl = document.getElementById(`${id}-preview`);
         const timeEl = document.getElementById(`${id}-time`);
         const unreadEl = document.getElementById(`${id}-unread`);
+        const afinidadEl = document.querySelector(`#conv-${id} .conv-afinidad`);
+        if (afinidadEl && p.cerrado) {
+          afinidadEl.textContent = "Ya no son match";
+          afinidadEl.style.color = "var(--text-secondary)";
+        }
 
         if (previewEl) {
           const msgs = md.msgs || [];
@@ -3386,6 +3421,7 @@
       function openPersonProfile() {
         if (!curPerson) return;
         const p = people[curPerson];
+        if (p.cerrado) return avisar("Ya no podés ver este perfil porque no son match");
         document.getElementById("poTitle").textContent = p.name;
 
         const sharedSet = new Set(p.sharedInterests || []);
@@ -3804,7 +3840,7 @@
               const candidatos = [];
               conexionesSnap.forEach((d) => {
                 const data = d.data();
-                if (!(data.supera_umbral || data.match_confirmado) || data.match_eliminado) return;
+                if (!(data.supera_umbral || data.match_confirmado) || data.bloqueado) return;
                 const otroId =
                   data.usuario_1.uid === user.uid
                     ? data.usuario_2.uid
@@ -3824,6 +3860,7 @@
 
               await Promise.all(
                 candidatos.map(async (c) => {
+                  c.cerrado = !!c.data.match_eliminado;
                   // La marca cambia cada vez que se corre una simulación nueva
                   // (actualizado / ultimo_score de la conexión): con la misma
                   // marca se reusa lo cacheado; con otra, se vuelven a leer
@@ -3886,6 +3923,8 @@
                   } catch (e) {
                     c.gemeloPrivado = {};
                   }
+                  // Sin match ya no se puede ver el perfil de la otra persona.
+                  if (c.cerrado) c.otro = {};
                 }),
               );
 
@@ -3951,10 +3990,10 @@
                 // campo que nadie escribe más, así que volvía vacía.
                 const gemelo = c.gemeloPrivado || {};
                 const realTodos = Array.isArray(real.msgs) ? real.msgs : [];
-                const limpiado =
-                  real.limpiado && typeof real.limpiado === "object"
-                    ? Math.min(real.limpiado[user.uid] || 0, realTodos.length)
-                    : 0;
+                const limpiado = Math.min(
+                  Math.max(real.limpiado?.[user.uid] || 0, gemelo.realLimpiado || 0),
+                  realTodos.length,
+                );
                 const realMsgs = realTodos.slice(limpiado);
                 const gemeloMsgs = Array.isArray(gemelo.msgs)
                   ? gemelo.msgs
@@ -3971,7 +4010,7 @@
                   real.vistoHasta && typeof real.vistoHasta === "object"
                     ? real.vistoHasta[user.uid] || 0
                     : 0;
-                const realUnread = realTodos
+                const realUnread = c.cerrado ? 0 : realTodos
                   .slice(Math.max(vistoHastaReal, limpiado))
                   .filter((m) => m.from !== user.uid).length;
                 const gemeloUnread = gemeloMsgs
@@ -3988,6 +4027,7 @@
 
                 people[id] = {
                   name: nombre,
+                  cerrado: c.cerrado,
                   pinguino: c.otro.colorPinguino,
                   color: "linear-gradient(135deg,#FF9700,#FF751F)",
                   photo:
@@ -4037,6 +4077,7 @@
                 if (realMsgs.length > 0 || gemeloMsgs.length > 0) {
                   hayConversaciones = true;
                   injectConvItem(id);
+                  refreshListItem(id);
                 }
               });
 
@@ -4202,6 +4243,7 @@
         } catch (e) {
           console.error("_db_marcarLeido: error guardando vistoHasta de gemelo:", e);
         }
+        if (p?.cerrado) return;
 
         const ref = doc(db, "conexiones", parId(uid, personaId));
         try {
@@ -4247,6 +4289,11 @@
         }
         const p = window.people && window.people[personaId];
         const total = p && p.real ? (p.real.oculto || 0) + p.real.msgs.length : 0;
+        // Sin match las reglas no dejan tocar el chat compartido.
+        if (p?.cerrado) {
+          await setDoc(doc(db, "conexiones", par, "gemeloPrivado", uid), { realLimpiado: total }, { merge: true });
+          return;
+        }
         await updateDoc(doc(db, "conexiones", par), {
           [`real.limpiado.${uid}`]: total,
           [`real.vistoHasta.${uid}`]: total,
