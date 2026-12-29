@@ -2577,6 +2577,7 @@
       function openChat(id, e) {
         if (e && e.target.closest(".conv-mode-btn")) return;
         const p = people[id];
+        MensajesChat.salir();
         curPerson = id;
         curMode = p.currentMode;
 
@@ -2680,6 +2681,7 @@
       // Cierra el panel de chat y resetea la persona y modo activos
       function closeChat() {
         document.getElementById("chatPanel").classList.remove("open");
+        MensajesChat.salir();
         curPerson = null;
         curMode = null;
       }
@@ -2828,6 +2830,7 @@
           showToast();
           return;
         }
+        MensajesChat.salir();
         curMode = mode;
         p.currentMode = mode;
         syncPanelModeBtns();
@@ -2968,6 +2971,7 @@
       <div class="pbubble">${_bubbleContent(msg)}</div>
       <span class="pmsg-time">${msg.time}</span>`;
         }
+        if (!isG) MensajesChat.decorar(div, msg, p);
         container.appendChild(div);
       }
 
@@ -2990,6 +2994,7 @@
 
       function sendPanelMsg() {
         if (esperandoRespuestaGemeloMatch) return;
+        if (MensajesChat.editando()) return MensajesChat.guardar();
         const input = document.getElementById("panelInput");
         const text = input.value.trim();
         if (!text || !curPerson) return;
@@ -3668,6 +3673,9 @@
         serverTimestamp,
         arrayUnion,
         increment,
+        runTransaction,
+        deleteField,
+        FieldPath,
         initializeFirestore,
         persistentLocalCache,
         persistentMultipleTabManager,
@@ -4022,6 +4030,7 @@
                     unread: realUnread,
                     oculto: limpiado,
                     msgs: realMsgs,
+                    reacciones: real.reacciones || {},
                   },
                 };
 
@@ -4040,7 +4049,9 @@
               // la otra cuenta, aparece solo sin recargar la página.
               if (curPerson && people[curPerson]) {
                 updateModeBar();
+                const alFinal = MensajesChat.alFinal();
                 renderMessages();
+                MensajesChat.refrescado(alFinal);
                 marcarLoQueEstoyViendo();
                 refreshListItem(curPerson);
               }
@@ -4326,8 +4337,29 @@
           );
         }
       };
+
+      window._db_reaccionar = (personaId, clave, emoji) =>
+        updateDoc(
+          doc(db, "conexiones", parId(uid, personaId)),
+          new FieldPath("real", "reacciones", clave, uid),
+          emoji || deleteField(),
+        );
+
+      // En transacción porque reescribe la lista: si la otra persona manda
+      // algo en el medio, se vuelve a leer y no se pierde.
+      window._db_editarMensaje = (personaId, clave, texto) => {
+        const ref = doc(db, "conexiones", parId(uid, personaId));
+        return runTransaction(db, async (tx) => {
+          const msgs = (await tx.get(ref)).data()?.real?.msgs || [];
+          const i = msgs.findIndex((m) => m.from === uid && MensajesChat.clave(m) === clave);
+          if (i < 0) throw new Error("El mensaje todavía no está guardado.");
+          msgs[i] = { ...msgs[i], text: texto, editado: true };
+          tx.update(ref, { "real.msgs": msgs });
+        });
+      };
     </script>
     <script src="./visor-fotos.js"></script>
+    <script src="./mensajes-chat.js"></script>
     <script src="./perfil-del-dia.js"></script>
     <script type="module" src="./perfil-del-dia-conexion.js"></script>
     <script type="module" src="./consentimiento.js"></script>

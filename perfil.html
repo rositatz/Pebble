@@ -5697,6 +5697,9 @@ Me gusta la música en vivo, los viajes con mochila y los libros que te cambian 
             compatibilidad: c.ultimo_score ?? null,
             desde: c.creado ?? null,
             misMensajes: (c.real?.msgs || []).filter((m) => m.from === yo),
+            misReacciones: Object.entries(c.real?.reacciones || {})
+              .filter(([, r]) => r?.[yo])
+              .map(([mensaje, r]) => ({ mensaje, emoji: r[yo] })),
             miConversacionConSuGemelo: gemelo?.msgs || [],
           });
         }
