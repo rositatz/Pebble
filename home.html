@@ -2246,6 +2246,11 @@
           : "¿Ya tenés cuenta? <button onclick=\"switchTab('signin')\">Iniciar sesión</button>";
         clearAuthError();
       }
+      // Desde el QR y los botones de la landing (pebble.ar/crear).
+      if (new URLSearchParams(location.search).has("crear")) {
+        switchTab("signup");
+        history.replaceState(null, "", location.pathname);
+      }
       function goTo(page) {
         const map = {
           gemelo: "./gemelo.html",

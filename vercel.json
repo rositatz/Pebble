@@ -1,3 +1,6 @@
 {
-  "cleanUrls": true
+  "cleanUrls": true,
+  "redirects": [
+    { "source": "/crear", "destination": "/home?crear=1", "permanent": false }
+  ]
 }
