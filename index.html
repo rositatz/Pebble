@@ -1176,6 +1176,175 @@
         margin-bottom: 1.25rem;
       }
 
+      /* ── EN LOS MEDIOS ── */
+      .section-press {
+        padding: 8rem 5rem;
+        background: var(--cream);
+      }
+      .press-inner {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      .press-inner a {
+        color: inherit;
+        text-decoration: none;
+      }
+      .press-inner a:focus-visible {
+        outline: 3px solid var(--orange);
+        outline-offset: 4px;
+      }
+      .press-top {
+        display: grid;
+        grid-template-columns: 1.25fr 1fr;
+        gap: 1.25rem;
+      }
+      .press-tv {
+        grid-row: span 2;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 3.5rem;
+        padding: 2.25rem;
+        background: var(--black);
+        color: var(--cream);
+      }
+      .press-canal {
+        font-family: var(--font-display);
+        font-size: clamp(5rem, 11vw, 9.5rem);
+        font-weight: 800;
+        letter-spacing: -0.07em;
+        line-height: 0.8;
+      }
+      .press-canal span {
+        color: var(--orange);
+      }
+      .press-dato {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--gray);
+      }
+      .press-tv .press-dato {
+        color: var(--orange-light);
+      }
+      .press-tv h3,
+      .press-nota h3 {
+        font-family: var(--font-display);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.12;
+        text-wrap: balance;
+      }
+      .press-tv h3 {
+        font-size: clamp(1.7rem, 2.6vw, 2.3rem);
+        margin: 0.6rem 0 0.75rem;
+      }
+      .press-tv p {
+        font-size: 0.95rem;
+        line-height: 1.65;
+        color: rgba(238, 237, 236, 0.75);
+        max-width: 46ch;
+      }
+      .press-ver {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        margin-top: 1.5rem;
+      }
+      .press-ver a {
+        padding: 0.7rem 1.1rem;
+        border: 1px solid rgba(238, 237, 236, 0.35);
+        font-size: 0.82rem;
+        font-weight: 600;
+        transition:
+          background 0.2s,
+          border-color 0.2s,
+          color 0.2s;
+      }
+      .press-ver a:hover {
+        background: var(--orange);
+        border-color: var(--orange);
+        color: var(--black);
+      }
+      .press-nota {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 1.75rem;
+        padding: 1.75rem;
+        background: white;
+        transition: background 0.2s;
+      }
+      .press-nota h3 {
+        font-size: clamp(1.2rem, 1.7vw, 1.45rem);
+      }
+      .press-medio {
+        display: block;
+        font-family: var(--font-display);
+        font-size: 1.05rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #b8470a;
+      }
+      .press-nota:hover {
+        background: var(--orange-light);
+      }
+      .press-nota:hover .press-medio {
+        color: var(--black);
+      }
+      .press-mas {
+        display: grid;
+        grid-template-columns: 1.25fr 1fr;
+        gap: 1.25rem 3.5rem;
+        margin-top: 3.5rem;
+      }
+      .press-mas h3 {
+        font-family: var(--font-display);
+        font-size: 1.25rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        padding-bottom: 0.9rem;
+        border-bottom: 2px solid var(--black);
+      }
+      .press-mas ul {
+        list-style: none;
+      }
+      .press-mas li {
+        padding: 1.1rem 0;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.14);
+      }
+      .press-mas li > a:first-child {
+        display: block;
+        font-size: 1rem;
+        font-weight: 600;
+        line-height: 1.4;
+        margin-bottom: 0.25rem;
+      }
+      .press-mas a:hover {
+        text-decoration: underline;
+        text-decoration-color: var(--orange);
+        text-decoration-thickness: 2px;
+        text-underline-offset: 4px;
+      }
+      .press-mas .press-dato {
+        font-weight: 400;
+      }
+      .press-mas .press-dato a {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .press-contacto {
+        margin-top: 2.5rem;
+        font-size: 0.92rem;
+        color: var(--gray);
+      }
+      .press-contacto a {
+        font-weight: 600;
+        color: var(--black);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
       /* ── CREAR CUENTA ── */
       .section-beta {
         padding: 8rem 5rem;
@@ -1427,6 +1596,7 @@
         .section-quote,
         .section-features,
         .section-manifesto,
+        .section-press,
         .section-beta {
           padding: 4rem 1.5rem;
         }
@@ -1488,6 +1658,20 @@
           gap: 1rem;
         }
 
+        /* En los medios */
+        .press-top,
+        .press-mas {
+          grid-template-columns: 1fr;
+        }
+        .press-tv {
+          gap: 2.5rem;
+          padding: 1.75rem;
+        }
+        .press-mas {
+          gap: 2.5rem;
+          margin-top: 2.5rem;
+        }
+
         /* Origin */
         .origin-visual {
           height: 260px;
@@ -1540,6 +1724,7 @@
         .section-quote,
         .section-features,
         .section-manifesto,
+        .section-press,
         .section-beta,
         .section-origin {
           padding: 3rem 1.25rem;
@@ -1557,6 +1742,7 @@
       <ul class="nav-links">
         <li><a href="#como-funciona">Cómo funciona</a></li>
         <li><a href="#diferencial">Por qué Pebble</a></li>
+        <li><a href="#prensa">Prensa</a></li>
         <li><a href="#beta">Crear cuenta</a></li>
       </ul>
     </nav>
@@ -2114,6 +2300,84 @@
           La piedra no es un objeto: es la primera señal de que alguien te vio,
           te eligió, y está dispuesto a hacer algo por eso.
         </p>
+      </div>
+    </section>
+
+    <!-- EN LOS MEDIOS: lo más nuevo arriba -->
+    <section class="section-press" id="prensa">
+      <div class="press-inner">
+        <div class="section-header reveal">
+          <span class="section-label">Prensa</span>
+          <h2 class="section-title">PE<span style="color: var(--orange)">BB</span>LE en los medios</h2>
+        </div>
+        <div class="press-top reveal">
+          <article class="press-tv">
+            <div class="press-canal" aria-hidden="true">LN<span>+</span></div>
+            <div>
+              <span class="press-dato">LN+, La Robineta. 27 de diciembre de 2026</span>
+              <h3>Nos subimos a La Robineta</h3>
+              <p>
+                Hablamos con Robertito Funes Ugarte sobre Pebble y cómo los
+                gemelos digitales ayudan a romper el hielo.
+              </p>
+              <div class="press-ver">
+                <a href="https://www.instagram.com/reel/Dhdzjqpqabw/" target="_blank" rel="noopener noreferrer">Instagram</a>
+                <a href="https://www.tiktok.com/@lanacionmas/video/7724086146417888513" target="_blank" rel="noopener noreferrer">TikTok</a>
+                <a href="https://x.com/lanacionmas/status/2137283654925652303" target="_blank" rel="noopener noreferrer">X</a>
+              </div>
+            </div>
+          </article>
+          <a class="press-nota" href="https://www.lanacion.com.ar/tecnologia/cinco-argentinas-crearon-pebble-para-simular-un-encuentro-con-tu-posible-cita-antes-de-conocerse-nid30122026/" target="_blank" rel="noopener noreferrer">
+            <span class="press-medio">La Nación</span>
+            <h3>Cinco argentinas crearon Pebble para simular un encuentro con tu posible cita antes de conocerse</h3>
+            <span class="press-dato">Débora Slotnisky. 30 de diciembre de 2026</span>
+          </a>
+          <a class="press-nota" href="https://www.iprofesional.com/tecnologia/473774-la-aplicacion-argentina-donde-tu-gemelo-digital-chatea-antes-que-vos" target="_blank" rel="noopener noreferrer">
+            <span class="press-medio">iProfesional</span>
+            <h3>La aplicación argentina donde tu gemelo digital chatea antes que vos</h3>
+            <span class="press-dato">César Dergarabedian. 30 de diciembre de 2026</span>
+          </a>
+        </div>
+        <div class="press-mas reveal">
+          <div>
+            <h3>Más notas y entrevistas</h3>
+            <ul>
+              <li>
+                <a href="https://rosariofinanzas.ar/noticias/cinco-argentinas-crearon-pebble-app-de-citas-con-ia-que-simula-encuentros-virtuales" target="_blank" rel="noopener noreferrer">Cinco argentinas crearon Pebble, app de citas con IA que simula encuentros virtuales</a>
+                <span class="press-dato">Rosario Finanzas, resumen de la nota de La Nación. 30 de diciembre de 2026</span>
+              </li>
+              <li>
+                <a href="https://suplementotecnologico.win/article.html?post=nota-fc36aaaa482e134b8d9e" target="_blank" rel="noopener noreferrer">Cuando la inteligencia artificial juega a Cupido</a>
+                <span class="press-dato">La Red Científica. 21 de diciembre de 2026. <a href="https://www.instagram.com/p/DhToMyssdnF/" target="_blank" rel="noopener noreferrer">También en Instagram</a></span>
+              </li>
+              <li>
+                <a href="https://nuevaregion.com/gemelos-digitales-para-conocer-personas-app-desarrollada-por-estudiantes-argentinas/" target="_blank" rel="noopener noreferrer">Gemelos digitales para conocer personas</a>
+                <span class="press-dato">Nueva Región. 16 de diciembre de 2026</span>
+              </li>
+              <li>
+                <a href="https://www.instagram.com/reel/Dg8oW-VRRzV/" target="_blank" rel="noopener noreferrer">Pebble en la radio: nuestra entrevista en Domingo 107.9</a>
+                <span class="press-dato">El Observador 107.9. 13 de diciembre de 2026. <a href="https://www.youtube.com/live/QmJoPetBBJM" target="_blank" rel="noopener noreferrer">Programa completo en YouTube</a></span>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3>Reconocimientos</h3>
+            <ul>
+              <li>
+                <a href="https://www.utdt.edu/ver_novedad.php?id_item_menu=430&amp;id_novedad=6938" target="_blank" rel="noopener noreferrer">Segundo puesto en la Feria de Emprendedores, entre once proyectos de Tecnología Digital</a>
+                <span class="press-dato">Universidad Torcuato Di Tella. 28 de noviembre de 2026</span>
+              </li>
+              <li>
+                <a href="https://www.utdt.edu/ver_novedad.php?id_item_menu=23503&amp;id_novedad=6903" target="_blank" rel="noopener noreferrer">Uno de los tres proyectos elegidos por Inspire Up, el programa de capital presemilla y mentoría</a>
+                <span class="press-dato">Universidad Torcuato Di Tella. 11 de noviembre de 2026</span>
+              </li>
+            </ul>
+            <p class="press-contacto">
+              ¿Querés hacer una nota?
+              <a href="mailto:pebble@pebble.ar">pebble@pebble.ar</a>
+            </p>
+          </div>
+        </div>
       </div>
     </section>
 
