@@ -1562,6 +1562,8 @@
 
       function htmlBarras(p) {
         const barras = [...(p.compat || [])];
+        const buscan = p.analisis?.lo_que_buscan;
+        if (barras.length && buscan != null) barras.splice(1, 0, { label: "Lo que busca cada uno", pct: buscan });
         const vida = p.analisis?.estilo_de_vida;
         if (barras.length && vida != null) {
           const quimica = barras.findIndex((c) => c.label.startsWith("Química"));
@@ -1573,7 +1575,7 @@
             const cc = scoreColor(c.pct);
             return `<div class="compat-item"><div class="compat-item-header"><span class="compat-item-label">${c.label}</span><span class="compat-item-pct" style="color:${cc}">${c.pct}%</span></div><div class="compat-bar-wrap"><div class="compat-bar" style="width:0%;background:${cc}" data-target="${c.pct}%"></div></div></div>`;
           })
-          .join("")}</div>`;
+          .join("")}</div><p class="an-espera" style="margin-top:12px;font-size:0.8rem">El porcentaje también cuenta cómo hablan sus gemelos y algunas respuestas que no mostramos por privacidad. «Estilo de vida» es orientativo.</p>`;
       }
 
       function animarBarras() {
@@ -1892,6 +1894,7 @@
       const EJES_COMPAT = [
         { key: "psicologico", label: "Compatibilidad de personalidades" },
         { key: "valores", label: "Valores compartidos" },
+        { key: "comunicacion", label: "Forma de comunicarse" },
         { key: "intereses", label: "Intereses en común" },
       ];
       const SEMANA_MS = 7 * 24 * 60 * 60 * 1000;
