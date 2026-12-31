@@ -792,6 +792,19 @@
         margin-bottom: 10px;
       }
 
+      .analisis { display: grid; gap: 22px; }
+      .analisis:empty { display: none; }
+      .an-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 22px 28px; }
+      .an-fila { display: flex; gap: 10px; margin-bottom: 13px; font-size: 0.88rem; line-height: 1.45; color: var(--text-secondary); }
+      .an-fila p { margin: 0; }
+      .an-fila b { display: block; font-weight: 700; color: var(--text-primary); }
+      .an-fila i { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 800 0.9rem var(--font-display); background: var(--orange); color: #000; }
+      .an-fila.no i { background: #000; color: #fff; }
+      .an-hablar { padding: 16px 18px; border-radius: 16px; background: rgba(255, 187, 48, 0.2); font-size: 0.9rem; line-height: 1.5; }
+      .an-hablar p { margin: 0 0 4px; }
+      .an-hablar .modal-section-title { margin-bottom: 8px; color: #6b4a00; }
+      .an-espera { margin: 0; font-size: 0.88rem; color: var(--text-muted); }
+
       /* Compat bars */
       .compat-row {
         display: flex;
@@ -1530,6 +1543,61 @@
       // Firestore) no podría verlo -- "var" sí queda en window.
       var profiles = {};
 
+      // Ver app/docs/analisis-del-match.md
+      function htmlAnalisis(p) {
+        const a = p.analisis;
+        if (a === null) return "";
+        if (!a) return `<p class="an-espera">Comparando sus respuestas…</p>`;
+        const lista = (titulo, items, clase) =>
+          items?.length
+            ? `<div><p class="modal-section-title">${titulo}</p>${items
+                .map((r) => `<div class="an-fila ${clase}"><i aria-hidden="true">${clase === "si" ? "+" : "−"}</i><p><b>${esc(r.tema)}</b>${esc(r.texto)}</p></div>`)
+                .join("")}</div>`
+            : "";
+        const hablar = a.para_hablar?.length
+          ? `<div class="an-hablar"><p class="modal-section-title">Para empezar a hablar</p>${a.para_hablar.map((t) => `<p>${esc(t)}</p>`).join("")}</div>`
+          : "";
+        return `<div class="an-dos">${lista("En qué coinciden", a.coinciden, "si")}${lista("En qué se diferencian", a.distintos, "no")}</div>${hablar}`;
+      }
+
+      function htmlBarras(p) {
+        const barras = [...(p.compat || [])];
+        const vida = p.analisis?.estilo_de_vida;
+        if (barras.length && vida != null) {
+          const quimica = barras.findIndex((c) => c.label.startsWith("Química"));
+          barras.splice(quimica < 0 ? barras.length : quimica, 0, { label: "Estilo de vida", pct: vida });
+        }
+        if (!barras.length) return "";
+        return `<p class="modal-section-title">La compatibilidad, por partes</p><div class="compat-row">${barras
+          .map((c) => {
+            const cc = scoreColor(c.pct);
+            return `<div class="compat-item"><div class="compat-item-header"><span class="compat-item-label">${c.label}</span><span class="compat-item-pct" style="color:${cc}">${c.pct}%</span></div><div class="compat-bar-wrap"><div class="compat-bar" style="width:0%;background:${cc}" data-target="${c.pct}%"></div></div></div>`;
+          })
+          .join("")}</div>`;
+      }
+
+      function animarBarras() {
+        requestAnimationFrame(() =>
+          setTimeout(() => {
+            document.querySelectorAll(".compat-bar[data-target]").forEach((b) => (b.style.width = b.dataset.target));
+          }, 100),
+        );
+      }
+
+      let perfilAbierto = null;
+      async function cargarAnalisis(p) {
+        perfilAbierto = p.id;
+        if (p.analisis) return;
+        const a = await window.pedirAnalisis?.(p.id).catch(() => null);
+        p.analisis = a || undefined;
+        if (perfilAbierto !== p.id) return;
+        document.getElementById("analisis").innerHTML = htmlAnalisis({ analisis: a || null });
+        if (a) {
+          document.getElementById("barras").innerHTML = htmlBarras(p);
+          animarBarras();
+        }
+      }
+
       // Abre el modal con el perfil completo del match seleccionado
       // Construye dinámicamente el header, bio, barras de compatibilidad, intereses,
       // fragmento de conversación entre gemelos y fotos
@@ -1562,39 +1630,11 @@
   </div>`;
         }
 
+        html += `<div id="analisis" class="analisis" aria-live="polite">${htmlAnalisis(p)}</div>`;
+
         // Compat bars (los ejes reales que calcula calcular_compatibilidad,
         // desglosados -- ver conexiones/{parId}.desglose en main.py)
-        if (p.compat && p.compat.length) {
-          html += `<div>
-    <p class="modal-section-title">Razones de compatibilidad</p>
-    <div class="compat-row">`;
-          p.compat.forEach((c) => {
-            const cc = scoreColor(c.pct);
-            html += `<div class="compat-item">
-      <div class="compat-item-header">
-        <span class="compat-item-label">${c.label}</span>
-        <span class="compat-item-pct" style="color:${cc}">${c.pct}%</span>
-      </div>
-      <div class="compat-bar-wrap"><div class="compat-bar" style="width:0%;background:${cc}" data-target="${c.pct}%"></div></div>
-    </div>`;
-          });
-          html += `</div></div>`;
-        }
-
-        // Diferencias concretas de personalidad/valores (ver
-        // compatibilidad._diferencias_personalidad) -- antes esto solo se
-        // usaba puertas adentro del prompt de la simulación para generar
-        // fricción real en la charla; acá se muestra tal cual para que se
-        // entienda POR QUÉ el score es el que es, no solo el número.
-        if (p.diferencias && p.diferencias.length) {
-          html += `<div>
-    <p class="modal-section-title">Diferencias reales de personalidad</p>
-    <ul style="margin:0;padding-left:18px;font-size:0.85rem;color:var(--text-secondary);line-height:1.6">`;
-          p.diferencias.forEach((d) => {
-            html += `<li>${esc(d)}</li>`;
-          });
-          html += `</ul></div>`;
-        }
+        html += `<div id="barras">${htmlBarras(p)}</div>`;
 
         // Interests (intereses reales del usuario, en naranja los compartidos)
         if (p.interests && p.interests.length) {
@@ -1638,6 +1678,8 @@
         document.getElementById("modal-chat-btn").onclick = () => {
           window.location.href = `./chats.html?persona=${id}&modo=real`;
         };
+
+        cargarAnalisis(p);
 
         // Ver el perfil también saca el resaltado naranja de "match nuevo"
         if (typeof window._db_marcarMatchVisto === "function") {
@@ -1823,6 +1865,8 @@
       });
       const auth = getAuth(app);
       const quitarMatchCallable = httpsCallable(getFunctions(app), "quitar_match");
+      window.pedirAnalisis = async (otroUid) =>
+        (await httpsCallable(getFunctions(app), "analisis_del_match")({ otroUid })).data;
       window._quitarMatch = async (otroUid) => (await quitarMatchCallable({ otroUid })).data;
       // Cache local persistente (IndexedDB): la próxima pantalla pinta con
       // lo último sincronizado en vez de esperar de nuevo la ida y vuelta a
@@ -1849,7 +1893,6 @@
         { key: "psicologico", label: "Compatibilidad de personalidades" },
         { key: "valores", label: "Valores compartidos" },
         { key: "intereses", label: "Intereses en común" },
-        { key: "creencias", label: "Política y religión" },
       ];
       const SEMANA_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -2118,13 +2161,6 @@
           const isNew = !mis[`match_visto_${c.otroId}`];
           const tags = interesesCompartidos(misIntereses, c.otro.intereses);
           const ejes = construirEjes(c.data.desglose, c.ultimaSim);
-          // diferencias_personalidad es un dict {uid: [frases]} -- se toma
-          // solo la lista del OTRO (c.otroId), nunca la propia, así en su
-          // perfil solo aparece lo que describe a esa persona.
-          const diferenciasPorUid = c.data.diferencias_personalidad || {};
-          const diferencias = Array.isArray(diferenciasPorUid)
-            ? [] // formato viejo (lista combinada) -- ya no se usa, se descarta
-            : diferenciasPorUid[c.otroId] || [];
           const historial =
             c.ultimaSim && Array.isArray(c.ultimaSim.historial_chat)
               ? c.ultimaSim.historial_chat
@@ -2150,7 +2186,6 @@
               .filter(Boolean),
             bio: c.otro.bio || "",
             compat: ejes,
-            diferencias,
             interests: (c.otro.intereses || []).slice(0, 10),
             shared: tags,
             // msg.uid es lo confiable (agregado hace poco); msg.name

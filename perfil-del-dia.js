@@ -7,7 +7,7 @@
     ["psicologico", "Compatibilidad de personalidades"],
     ["valores", "Valores compartidos"],
     ["intereses", "Intereses en común"],
-    ["creencias", "Política y religión"],
+    ["estilo_de_vida", "Estilo de vida"],
   ];
 
   const CSS = `
@@ -71,6 +71,7 @@
 .pd-r{display:flex;gap:10px;margin-bottom:10px;font-size:.9rem;line-height:1.45}
 .pd-r i{flex:none;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;font:800 .85rem var(--font-display,sans-serif);background:var(--orange,#ff751f);color:#000}
 .pd-r.no i{background:#000;color:#fff}
+.pd-info .pd-ha{margin-bottom:6px;font-size:.9rem;line-height:1.45;color:#4d4d4d}
 .pd-ba{margin-bottom:11px;font-size:.86rem}
 .pd-ba div{display:flex;justify-content:space-between;margin-bottom:5px}
 .pd-ba div b{color:#b34700}
@@ -149,8 +150,9 @@ ${acc(["Paso", "paso", 1], ["Me interesa", "acepto"])}</div>
 ${esPropuesta ? `<div class="pd-banda"><img src="${IMG}saludo.webp" alt="">${esc(p.nombre)} ya dijo que sí</div>` : ""}
 <div class="pd-pct"><b>${Number(p.porcentaje)}%</b><span>de compatibilidad.<br>El número orienta, la decisión es tuya.</span></div>
 <div class="pd-col"><div>${titulo("Por qué sí")}${razon(p.por_que_si)}</div><div>${titulo("Por qué no")}${razon(p.por_que_no, 1)}</div></div>
+${p.para_hablar?.length ? titulo("Si hacen match, para empezar a hablar") + p.para_hablar.map((t) => `<p class="pd-ha">${esc(t)}</p>`).join("") : ""}
 ${p.bio ? titulo(`Sobre ${p.nombre}`) + `<p class="pd-bio">${esc(p.bio)}</p>` : ""}
-${titulo("Razones de compatibilidad")}<div class="pd-col">${EJES.filter(([k]) => p.desglose?.[k] != null).map(([k, n]) => `<div class="pd-ba"><div><span>${n}</span><b>${Number(p.desglose[k])}%</b></div><u><s style="width:${Number(p.desglose[k])}%"></s></u></div>`).join("")}</div>
+${titulo("La compatibilidad, por partes")}<div class="pd-col">${EJES.filter(([k]) => p.desglose?.[k] != null).map(([k, n]) => `<div class="pd-ba"><div><span>${n}</span><b>${Number(p.desglose[k])}%</b></div><u><s style="width:${Number(p.desglose[k])}%"></s></u></div>`).join("")}</div>
 ${otras.length ? titulo("Más diferencias") + razon(otras, 1) : ""}
 ${p.intereses?.length ? titulo("Intereses, en naranja los que compartís") + tags(p.intereses) : ""}
 ${p.fotos?.length ? titulo("Fotos") + `<div class="pd-fotos">${p.fotos.map((f, i) => `<button type="button" data-foto="${i}" aria-label="Ver la foto ${i + 1} en grande" ${fondo(f)}></button>`).join("")}</div>` : ""}
