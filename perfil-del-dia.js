@@ -3,14 +3,6 @@
 // verPropuesta, responderPropuesta }.
 (function () {
   const IMG = "./images/peb/";
-  const EJES = [
-    ["psicologico", "Compatibilidad de personalidades"],
-    ["lo_que_buscan", "Lo que busca cada uno"],
-    ["valores", "Valores compartidos"],
-    ["comunicacion", "Forma de comunicarse"],
-    ["intereses", "Intereses en común"],
-    ["estilo_de_vida", "Estilo de vida"],
-  ];
 
   const CSS = `
 .pd-btn{position:fixed;right:24px;bottom:calc(var(--nav-bot,68px) + 26px);z-index:190;width:84px;height:76px;padding:0;border:0;border-radius:24px;cursor:pointer;background:var(--orange,#ff751f);box-shadow:0 7px 0 #b8480a,0 14px 26px rgba(0,0,0,.26);transition:transform .12s,box-shadow .12s,background .2s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -155,7 +147,7 @@ ${esPropuesta ? `<div class="pd-banda"><img src="${IMG}saludo.webp" alt="">${esc
 <div class="pd-col"><div>${titulo("Por qué sí")}${razon(p.por_que_si)}</div><div>${titulo("Por qué no")}${razon(p.por_que_no, 1)}</div></div>
 ${p.para_hablar?.length ? titulo("Si hacen match, para empezar a hablar") + p.para_hablar.map((t) => `<p class="pd-ha">${esc(t)}</p>`).join("") : ""}
 ${p.bio ? titulo(`Sobre ${p.nombre}`) + `<p class="pd-bio">${esc(p.bio)}</p>` : ""}
-${titulo("La compatibilidad, por partes")}<div class="pd-col">${EJES.filter(([k]) => p.desglose?.[k] != null).map(([k, n]) => `<div class="pd-ba"><div><span>${n}</span><b>${Number(p.desglose[k])}%</b></div><u><s style="width:${Number(p.desglose[k])}%"></s></u></div>`).join("")}</div><p class="pd-nota">El porcentaje también cuenta cómo hablan sus gemelos y algunas respuestas que no mostramos por privacidad. «Estilo de vida» es orientativo.</p>
+${titulo("La compatibilidad, por partes")}<div class="pd-col">${(p.barras || []).map((b) => `<div class="pd-ba"><div><span>${esc(b.nombre)}</span><b>${Number(b.valor)}%</b></div><u><s style="width:${Number(b.valor)}%"></s></u></div>`).join("")}</div><p class="pd-nota">Van de la que más pesa a la que menos.${p.barras?.some((b) => b.pendiente) ? " Sus gemelos todavía no hablaron, así que por ahora esa parte vale 50%." : ""}</p>
 ${otras.length ? titulo("Más diferencias") + razon(otras, 1) : ""}
 ${p.intereses?.length ? titulo("Intereses, en naranja los que compartís") + tags(p.intereses) : ""}
 ${p.fotos?.length ? titulo("Fotos") + `<div class="pd-fotos">${p.fotos.map((f, i) => `<button type="button" data-foto="${i}" aria-label="Ver la foto ${i + 1} en grande" ${fondo(f)}></button>`).join("")}</div>` : ""}
