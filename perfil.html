@@ -1151,6 +1151,11 @@
         font-size: 0.78rem;
         color: rgba(255, 255, 255, 0.65);
       }
+      #twinLearnBanner,
+      #twinLearnActive,
+      #twinLearnDeclined {
+        margin-top: 16px;
+      }
       .twin-learn-toggle-off {
         background: none;
         border: none;
@@ -5024,6 +5029,8 @@ Me gusta la música en vivo, los viajes con mochila y los libros que te cambian 
           [statConv, statAfin, statConex].forEach((el) => {
             if (el) el.textContent = "—";
           });
+          // Se puede activar antes de tener gemelo: la etapa 4 lo pide.
+          _reflejarEstadoAprendizaje(datosUsuario.consentimientoAprendizajeChats);
           return;
         }
 

@@ -1993,8 +1993,20 @@
             </button>
             <p
               id="chatgptEstado"
+              role="status"
               style="margin-top: 10px; font-size: 0.88rem; color: var(--text-m)"
             ></p>
+            <div id="chatgptPermiso" style="display: none; margin-top: 12px">
+              <p class="s-sub" style="margin-bottom: 12px">
+                Para usarlo, tu gemelo necesita tu permiso para aprender de los
+                mensajes que escribís vos: los de este archivo y los de tus
+                chats en Pebble. No cambia tu compatibilidad y lo podés apagar
+                cuando quieras desde tu perfil.
+              </p>
+              <button type="button" class="pill sel" onclick="window.permitirAprendizaje(this)">
+                Aceptar y activar
+              </button>
+            </div>
           </div>
         </div>
 
@@ -2684,6 +2696,7 @@
         setDoc,
         updateDoc,
         deleteField,
+        serverTimestamp,
         initializeFirestore,
         persistentLocalCache,
         persistentMultipleTabManager,
@@ -2754,6 +2767,62 @@
         return mensajes;
       }
 
+      // Mensajes ya leídos que esperan el permiso o a que exista el gemelo.
+      // Viven solo en esta página, no se guardan.
+      let _exportPendiente = null;
+      let _aprendeDeMensajes = false;
+
+      async function procesarExport() {
+        const estadoEl = document.getElementById("chatgptEstado");
+        const permiso = document.getElementById("chatgptPermiso");
+        const mensajes = _exportPendiente;
+        if (!mensajes) return;
+        permiso.style.display = _aprendeDeMensajes ? "none" : "block";
+        if (!_aprendeDeMensajes) {
+          estadoEl.textContent = `Encontramos ${mensajes.length} mensajes tuyos. Falta tu permiso para analizarlos.`;
+          return;
+        }
+        if (!stageData.completed) {
+          estadoEl.textContent = `Listo, encontramos ${mensajes.length} mensajes tuyos. Los analizamos cuando termines el cuestionario y se cree tu gemelo. Si salís antes, vas a tener que subir el archivo de nuevo.`;
+          return;
+        }
+        estadoEl.textContent = `Encontramos ${mensajes.length} mensajes tuyos, analizando...`;
+        try {
+          const res = await importarEstiloChatgptCallable({ mensajes });
+          _exportPendiente = null;
+          const nuevos = (res.data && res.data.intereses_nuevos) || [];
+          estadoEl.textContent =
+            nuevos.length > 0
+              ? `Listo, tu gemelo sumó tu forma de escribir y descubrió: ${nuevos.join(", ")}.`
+              : "Listo, tu gemelo sumó tu forma real de escribir.";
+        } catch (e) {
+          console.error("importar_estilo_chatgpt:", e);
+          estadoEl.textContent =
+            "No se pudo analizar el archivo. Probá de nuevo en un rato.";
+        }
+      }
+
+      window.permitirAprendizaje = async function (btn) {
+        btn.disabled = true;
+        try {
+          await setDoc(
+            doc(db, "usuarios", uid),
+            {
+              consentimientoAprendizajeChats: true,
+              consentimientoAprendizajeChatsFecha: serverTimestamp(),
+            },
+            { merge: true },
+          );
+          _aprendeDeMensajes = true;
+          await procesarExport();
+        } catch (e) {
+          console.error("consentimiento aprendizaje:", e);
+          avisar("No se pudo guardar. Revisá tu conexión y probá de nuevo.");
+        } finally {
+          btn.disabled = false;
+        }
+      };
+
       window.subirExportChatgpt = async function (event) {
         const input = event.target;
         const archivo = input.files && input.files[0];
@@ -2775,20 +2844,11 @@
             return;
           }
 
-          estadoEl.textContent = `Encontramos ${mensajes.length} mensajes tuyos, analizando...`;
-          const res = await importarEstiloChatgptCallable({ mensajes });
-          const nuevos = (res.data && res.data.intereses_nuevos) || [];
-          estadoEl.textContent =
-            nuevos.length > 0
-              ? `Listo -- tu gemelo sumó tu forma de escribir y descubrió: ${nuevos.join(", ")}.`
-              : "Listo -- tu gemelo sumó tu forma real de escribir.";
+          _exportPendiente = mensajes;
+          await procesarExport();
         } catch (e) {
           console.error("Error importando export de ChatGPT:", e);
-          const codigo = e && e.code;
-          if (codigo === "functions/failed-precondition") {
-            estadoEl.textContent =
-              "Primero tenés que aceptar que tu gemelo aprenda de tus mensajes reales (lo podés activar en Perfil).";
-          } else if (e instanceof SyntaxError) {
+          if (e instanceof SyntaxError) {
             estadoEl.textContent =
               "Ese archivo no parece un export válido de ChatGPT (tiene que ser el .json que descargás desde Configuración > Controles de datos > Exportar datos).";
           } else {
@@ -4066,6 +4126,10 @@
           avisar("Todavía faltan preguntas obligatorias para crear tu gemelo.", 4500);
           return;
         }
+        if (_exportPendiente && _aprendeDeMensajes) {
+          btn.textContent = "Sumando cómo escribís…";
+          await Promise.race([procesarExport(), new Promise((r) => setTimeout(r, 45000))]);
+        }
         window.location.href = "home.html";
       };
 
@@ -4100,6 +4164,7 @@
           if (snap.exists()) {
             const d = snap.data();
             _figuraCompleto = d.gemelo_completado === true;
+            _aprendeDeMensajes = d.consentimientoAprendizajeChats === true;
             // Default "premium": fase de piloto sin cobrar.
             userPlan = d.plan || "premium";
             if (userPlan === "premium") document.body.classList.add("is-premium");
