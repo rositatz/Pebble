@@ -43,6 +43,8 @@
 .pd-n{font:800 2.1rem/1.1 var(--font-display,sans-serif);letter-spacing:-.02em}
 .pd-m{margin-top:6px!important;font-size:.92rem;color:#5f5d5b}
 .osc .pd-m{color:#bdbbb8}
+.pd-oc{display:flex;gap:7px;align-items:flex-start;margin-top:7px;font-size:.92rem;line-height:1.35;text-align:left;overflow-wrap:anywhere}
+.pd-oc svg{flex:none;width:17px;height:17px;margin-top:1px;fill:none;stroke:#ff751f;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pd-bio{font:italic 300 1.08rem/1.65 var(--font-serif,serif);color:#4d4d4d}
 .osc .pd-bio{margin:22px 0;color:#e6e4e1;font-size:1.2rem}
 .pd-tags span{display:inline-block;margin:0 7px 8px 0;padding:6px 14px;border-radius:20px;border:1px solid rgba(0,0,0,.13);background:#f5f4f3;font-size:.82rem;color:#4d4d4d}
@@ -116,6 +118,12 @@ button.pd-foto{width:100%;padding:0;border:0;cursor:zoom-in}
     `<div class="pd-tags">${(l || []).map((i) => `<span${i.compartido ? ' class="c"' : ""}>${esc(i.nombre)}</span>`).join("")}</div>`;
   const razon = (l, no) =>
     (l || []).map((t) => `<div class="pd-r${no ? " no" : ""}"><i>${no ? "−" : "+"}</i><span>${esc(t)}</span></div>`).join("");
+  const ICONO = {
+    estudio: '<path d="M22 9L12 4 2 9l10 5 10-5z"/><path d="M6 11.2V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.8"/>',
+    trabajo: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 12.5h18"/>',
+  };
+  const ocupacion = (l) =>
+    (l || []).map((o) => `<div class="pd-oc"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONO[o.tipo] || ""}</svg><span>${esc(o.texto)}</span></div>`).join("");
   const titulo = (t) => `<p class="pd-t">${esc(t)}</p>`;
   const dos = (texto, imagen) =>
     `<div class="pd-dos"><div class="pd-txt">${texto}</div>${imagen}</div>`;
@@ -139,7 +147,7 @@ button.pd-foto{width:100%;padding:0;border:0;cursor:zoom-in}
       const otras = (p.diferencias || []).filter((d) => !(p.por_que_no || []).includes(d));
       return {
         html: `<div class="pd-per"><div class="pd-lado">${p.foto ? `<button type="button" class="pd-foto" data-foto aria-label="Ver la foto en grande" ${fondo(p.foto)}></button>` : `<div class="pd-foto">${esc(p.nombre[0])}</div>`}
-<h2 class="pd-n">${esc(p.nombre)}${p.edad ? `, ${p.edad}` : ""}</h2><p class="pd-m">${esc([p.ciudad, ...(p.identidad || [])].filter(Boolean).join(" · "))}</p>
+<h2 class="pd-n">${esc(p.nombre)}${p.edad ? `, ${p.edad}` : ""}</h2><p class="pd-m">${esc([p.ciudad, ...(p.identidad || [])].filter(Boolean).join(" · "))}</p>${ocupacion(p.ocupacion)}
 ${acc(["Paso", "paso", 1], ["Me interesa", "acepto"])}</div>
 <div class="pd-info" tabindex="0" aria-label="Perfil de ${esc(p.nombre)}">
 ${esPropuesta ? `<div class="pd-banda"><img src="${IMG}saludo.webp" alt="">${esc(p.nombre)} ya dijo que sí</div>` : ""}

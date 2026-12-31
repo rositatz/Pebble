@@ -760,6 +760,41 @@
         color: var(--text-muted);
         margin-top: 2px;
       }
+      .ocupacion {
+        display: flex;
+        gap: 7px;
+        align-items: flex-start;
+        margin-top: 5px;
+        font-size: 0.85rem;
+        line-height: 1.35;
+        color: var(--text-primary);
+        overflow-wrap: anywhere;
+      }
+      .ocupacion svg {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        margin-top: 1px;
+        fill: none;
+        stroke: var(--orange);
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      @media (max-width: 560px) {
+        .modal-header {
+          display: grid;
+          grid-template-columns: auto 1fr auto;
+          gap: 0 16px;
+        }
+        .modal-name-wrap { display: contents; }
+        .modal-av { grid-row: 1 / 3; }
+        .modal-name { grid-area: 1 / 2; align-self: end; }
+        .modal-meta { grid-area: 2 / 2; align-self: start; }
+        .modal-header > :last-child { grid-area: 1 / 3 / 3; }
+        #ocupacion { grid-area: 3 / 1 / 4 / 4; }
+        #ocupacion > :first-child { margin-top: 14px; }
+      }
       .modal-score-big {
         font-family: var(--font-display);
         font-size: 2rem;
@@ -1543,6 +1578,16 @@
       // Firestore) no podría verlo -- "var" sí queda en window.
       var profiles = {};
 
+      const ICONO_OCUPACION = {
+        estudio: '<path d="M22 9L12 4 2 9l10 5 10-5z"/><path d="M6 11.2V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.8"/>',
+        trabajo: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 12.5h18"/>',
+      };
+      function htmlOcupacion(lista) {
+        return (lista || [])
+          .map((o) => `<div class="ocupacion"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONO_OCUPACION[o.tipo] || ""}</svg><span>${esc(o.texto)}</span></div>`)
+          .join("");
+      }
+
       // Ver app/docs/analisis-del-match.md
       function htmlAnalisis(p) {
         const a = p.analisis;
@@ -1589,6 +1634,7 @@
         if (perfilAbierto !== p.id) return;
         document.getElementById("analisis").innerHTML = htmlAnalisis({ analisis: a || null });
         if (a) {
+          document.getElementById("ocupacion").innerHTML = htmlOcupacion(a.ocupacion);
           document.getElementById("barras").innerHTML = htmlBarras(p);
           animarBarras();
         }
@@ -1608,6 +1654,7 @@
     <div class="modal-name-wrap">
       <div class="modal-name">${esc(p.name)}${p.age ? ", " + p.age : ""}</div>
       <div class="modal-meta">${esc([p.city, p.identidad].filter(Boolean).join(" · "))}</div>
+      <div id="ocupacion">${htmlOcupacion(p.analisis?.ocupacion)}</div>
     </div>
     <div style="text-align:center">
       <div class="modal-score-big" style="color:${scoreCol}">${p.score}%</div>

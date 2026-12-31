@@ -1232,6 +1232,41 @@
         color: var(--text-muted);
         margin-top: 3px;
       }
+      .ocupacion {
+        display: flex;
+        gap: 7px;
+        align-items: flex-start;
+        margin-top: 5px;
+        font-size: 0.85rem;
+        line-height: 1.35;
+        color: var(--text-primary);
+        overflow-wrap: anywhere;
+      }
+      .ocupacion svg {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        margin-top: 1px;
+        fill: none;
+        stroke: var(--orange);
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      @media (max-width: 560px) {
+        .po-hero {
+          display: grid;
+          grid-template-columns: auto 1fr auto;
+          gap: 0 16px;
+        }
+        .po-hero-info { display: contents; }
+        .po-hero-av { grid-row: 1 / 3; }
+        .po-hero-name { grid-area: 1 / 2; align-self: end; }
+        .po-hero-meta { grid-area: 2 / 2; align-self: start; }
+        .po-hero > :last-child { grid-area: 1 / 3 / 3; }
+        #ocupacion { grid-area: 3 / 1 / 4 / 4; }
+        #ocupacion > :first-child { margin-top: 14px; }
+      }
       .po-hero-score {
         font-family: var(--font-display);
         font-size: 1.3rem;
@@ -3416,6 +3451,16 @@
       }
 
       /* ── Person profile overlay ── */
+      const ICONO_OCUPACION = {
+        estudio: '<path d="M22 9L12 4 2 9l10 5 10-5z"/><path d="M6 11.2V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.8"/>',
+        trabajo: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 12.5h18"/>',
+      };
+      function htmlOcupacion(lista) {
+        return (lista || [])
+          .map((o) => `<div class="ocupacion"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONO_OCUPACION[o.tipo] || ""}</svg><span>${esc(o.texto)}</span></div>`)
+          .join("");
+      }
+
       // Abre el overlay con el perfil completo de la persona del chat abierto
       // Muestra foto, nombre, edad, ciudad, afinidad, bio, intereses (marcando los compartidos) y fotos
       function openPersonProfile() {
@@ -3447,6 +3492,7 @@
       <div class="po-hero-info">
         <div class="po-hero-name">${esc(p.name)}${p.age ? ", " + p.age : ""}</div>
         <div class="po-hero-meta">${esc([p.city, p.identidad].filter(Boolean).join(" · "))}</div>
+        <div id="ocupacion">${htmlOcupacion(ocupaciones[curPerson])}</div>
       </div>
       <div class="po-hero-score">${p.afinidad}%<span>Afinidad</span></div>
     </div>
@@ -3457,6 +3503,17 @@
   `;
 
         document.getElementById("profileOverlay").classList.add("open");
+        cargarOcupacion(curPerson);
+      }
+
+      // Aparte de `people`, que se rearma con cada mensaje nuevo.
+      const ocupaciones = {};
+      async function cargarOcupacion(id) {
+        if (ocupaciones[id]) return;
+        const a = await window.pedirAnalisis?.(id).catch(() => null);
+        if (!a) return;
+        ocupaciones[id] = a.ocupacion || [];
+        if (curPerson === id) document.getElementById("ocupacion").innerHTML = htmlOcupacion(ocupaciones[id]);
       }
 
       // Cierra el overlay del perfil de la persona
@@ -3782,6 +3839,8 @@
         "chatear_con_gemelo_match",
       );
       const reportarUsuarioCallable = httpsCallable(functionsInstance, "reportar_usuario");
+      window.pedirAnalisis = async (otroUid) =>
+        (await httpsCallable(functionsInstance, "analisis_del_match")({ otroUid })).data;
       const bloquearUsuarioCallable = httpsCallable(functionsInstance, "bloquear_usuario");
       window._reportarUsuario = async (otroUid, motivo, detalle, bloquear) =>
         (await reportarUsuarioCallable({ otroUid, motivo, detalle, bloquear })).data;
