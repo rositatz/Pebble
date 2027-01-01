@@ -1194,6 +1194,32 @@
         opacity: 1;
         transform: translate(-50%, 0);
       }
+      .permiso-chats {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        margin-bottom: 16px;
+        padding: 14px 16px;
+        background: var(--surf-1);
+        border: 1.5px solid var(--border);
+        border-radius: 14px;
+        font-size: 0.88rem;
+        line-height: 1.5;
+        color: var(--text-m);
+        cursor: pointer;
+      }
+      .permiso-chats b {
+        display: block;
+        margin-bottom: 2px;
+        color: var(--text);
+      }
+      .permiso-chats input {
+        width: 20px;
+        height: 20px;
+        margin: 1px 0 0;
+        flex-shrink: 0;
+        accent-color: #ff751f;
+      }
     </style>
   </head>
   <body>
@@ -1977,6 +2003,18 @@
                 </li>
               </ol>
             </details>
+            <label class="permiso-chats">
+              <input
+                type="checkbox"
+                data-permiso-chats
+                onchange="window.permitirAprendizaje(this)"
+              />
+              <span>
+                <b>Acepto que mi gemelo aprenda de los mensajes que escribo</b>
+                Los de este archivo y los de mis chats en Pebble. No cambia tu
+                compatibilidad y lo podés apagar cuando quieras.
+              </span>
+            </label>
             <input
               type="file"
               id="chatgptFileInput"
@@ -1996,17 +2034,6 @@
               role="status"
               style="margin-top: 10px; font-size: 0.88rem; color: var(--text-m)"
             ></p>
-            <div id="chatgptPermiso" style="display: none; margin-top: 12px">
-              <p class="s-sub" style="margin-bottom: 12px">
-                Para usarlo, tu gemelo necesita tu permiso para aprender de los
-                mensajes que escribís vos: los de este archivo y los de tus
-                chats en Pebble. No cambia tu compatibilidad y lo podés apagar
-                cuando quieras desde tu perfil.
-              </p>
-              <button type="button" class="pill sel" onclick="window.permitirAprendizaje(this)">
-                Aceptar y activar
-              </button>
-            </div>
           </div>
         </div>
 
@@ -2774,12 +2801,10 @@
 
       async function procesarExport() {
         const estadoEl = document.getElementById("chatgptEstado");
-        const permiso = document.getElementById("chatgptPermiso");
         const mensajes = _exportPendiente;
         if (!mensajes) return;
-        permiso.style.display = _aprendeDeMensajes ? "none" : "block";
         if (!_aprendeDeMensajes) {
-          estadoEl.textContent = `Encontramos ${mensajes.length} mensajes tuyos. Falta tu permiso para analizarlos.`;
+          estadoEl.textContent = `Encontramos ${mensajes.length} mensajes tuyos. Para analizarlos, marcá la casilla de acá arriba.`;
           return;
         }
         if (!stageData.completed) {
@@ -2802,25 +2827,27 @@
         }
       }
 
-      window.permitirAprendizaje = async function (btn) {
-        btn.disabled = true;
+      window.permitirAprendizaje = async function (casilla) {
+        const si = casilla.checked;
+        casilla.disabled = true;
         try {
           await setDoc(
             doc(db, "usuarios", uid),
             {
-              consentimientoAprendizajeChats: true,
-              consentimientoAprendizajeChatsFecha: serverTimestamp(),
+              consentimientoAprendizajeChats: si,
+              consentimientoAprendizajeChatsFecha: si ? serverTimestamp() : null,
             },
             { merge: true },
           );
-          _aprendeDeMensajes = true;
-          await procesarExport();
+          _aprendeDeMensajes = si;
         } catch (e) {
           console.error("consentimiento aprendizaje:", e);
+          casilla.checked = !si;
           avisar("No se pudo guardar. Revisá tu conexión y probá de nuevo.");
         } finally {
-          btn.disabled = false;
+          casilla.disabled = false;
         }
+        await procesarExport();
       };
 
       window.subirExportChatgpt = async function (event) {
@@ -4165,6 +4192,7 @@
             const d = snap.data();
             _figuraCompleto = d.gemelo_completado === true;
             _aprendeDeMensajes = d.consentimientoAprendizajeChats === true;
+            document.querySelector("[data-permiso-chats]").checked = _aprendeDeMensajes;
             // Default "premium": fase de piloto sin cobrar.
             userPlan = d.plan || "premium";
             if (userPlan === "premium") document.body.classList.add("is-premium");
